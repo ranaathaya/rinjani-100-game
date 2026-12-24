@@ -1,168 +1,272 @@
+import maplibregl from 'maplibre-gl';
 import * as THREE from 'three';
 import './style.css';
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x9db7b3);
-scene.fog = new THREE.FogExp2(0xa6b9ad, 0.0018);
-
-const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 1800);
-const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.8));
-renderer.setSize(innerWidth, innerHeight);
-renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.outputColorSpace = THREE.SRGBColorSpace;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 1.05;
-document.body.appendChild(renderer.domElement);
-
-// Natural light and atmosphere
-scene.add(new THREE.HemisphereLight(0xddebf0, 0x596044, 1.7));
-const sun = new THREE.DirectionalLight(0xffe6c2, 3.0);
-sun.position.set(-180, 260, 120);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
-sun.shadow.camera.left = -180; sun.shadow.camera.right = 180;
-sun.shadow.camera.top = 180; sun.shadow.camera.bottom = -180;
-scene.add(sun);
-
-// Seeded random for stable terrain details
-let seed = 128;
-function rand(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
-function heightAt(x,z){
-  const rolling = Math.sin(x*.018)*5 + Math.cos(z*.021)*6 + Math.sin((x+z)*.012)*8;
-  const ridge = Math.max(0, 1-Math.abs(x+z*.45-90)/150)*42;
-  const hills = Math.sin(x*.006+1.2)*Math.cos(z*.008)*17;
-  return rolling + ridge + hills;
-}
-
-// Large terrain mesh
-const terrainGeo = new THREE.PlaneGeometry(1000, 1000, 180, 180);
-terrainGeo.rotateX(-Math.PI/2);
-const pos = terrainGeo.attributes.position;
-for(let i=0;i<pos.count;i++){
-  const x=pos.getX(i), z=pos.getZ(i);
-  pos.setY(i,heightAt(x,z));
-}
-terrainGeo.computeVertexNormals();
-const terrainMat = new THREE.MeshStandardMaterial({color:0x78835b, roughness:1, metalness:0});
-const terrain = new THREE.Mesh(terrainGeo,terrainMat);
-terrain.receiveShadow=true; scene.add(terrain);
-
-// Distant mountain silhouettes
-function mountain(x,z,sx,sy,sz,color){
-  const geo=new THREE.ConeGeometry(1,1,7,3);
-  const p=geo.attributes.position;
-  for(let i=0;i<p.count;i++){
-    const y=p.getY(i);
-    if(y>0) p.setY(i,y + Math.sin(p.getX(i)*13+p.getZ(i)*7)*.08);
+const $ = (id) => document.getElementById(id);
+const START = { lng: 116.5300, lat: -8.3650 }; // Sembalun foothills, Lombok
+const map = new maplibregl.Map({
+  container: 'map',
+  center: [START.lng, START.lat],
+  zoom: 14.1,
+  pitch: 68,
+  bearing: -12,
+  maxPitch: 85,
+  minZoom: 11,
+  maxZoom: 18,
+  attributionControl: false,
+  canvasContextAttributes: { antialias: true },
+  style: {
+    version: 8,
+    sources: {
+      satellite: {
+        type: 'raster',
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'],
+        tileSize: 256,
+        attribution: 'Tiles © Esri — Source: Esri, Maxar, Earthstar Geographics'
+      },
+      dem: {
+        type: 'raster-dem',
+        tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        encoding: 'terrarium',
+        maxzoom: 15,
+        attribution: 'Elevation data © AWS Terrain Tiles'
+      }
+    },
+    layers: [
+      { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-brightness-max': 0.88, 'raster-saturation': -0.12 } },
+      { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#26352a', 'hillshade-highlight-color': '#e2dfc8' } }
+    ],
+    terrain: { source: 'dem', exaggeration: 1.35 },
+    sky: { 'sky-type': 'atmosphere', 'sky-atmosphere-sun': [0, 0], 'sky-atmosphere-sun-intensity': 8 }
   }
-  geo.computeVertexNormals();
-  const m=new THREE.MeshStandardMaterial({color,roughness:1,flatShading:true});
-  const mesh=new THREE.Mesh(geo,m);
-  mesh.position.set(x,sy*.45+heightAt(x,z),z);mesh.scale.set(sx,sy,sz);mesh.castShadow=true;scene.add(mesh);
-}
-for(let i=0;i<20;i++){
-  const x=(rand()-.5)*900,z=-220-rand()*380;
-  mountain(x,z,35+rand()*65,80+rand()*150,35+rand()*65, i%3===0?0x66766b:0x7c8b7c);
-}
-
-// Trail ribbon, winding through the highland
-const trailPoints=[];
-for(let i=0;i<=100;i++){
-  const z=180-i*5.4;
-  const x=Math.sin(i*.075)*25 + Math.sin(i*.021)*22;
-  trailPoints.push(new THREE.Vector3(x,heightAt(x,z)+.35,z));
-}
-const trailCurve=new THREE.CatmullRomCurve3(trailPoints);
-const trailGeo=new THREE.TubeGeometry(trailCurve,500,2.8,8,false);
-const trail=new THREE.Mesh(trailGeo,new THREE.MeshStandardMaterial({color:0x9a8767,roughness:1}));
-trail.receiveShadow=true;scene.add(trail);
-
-// Scattered rocks and highland shrubs
-const rockMat=new THREE.MeshStandardMaterial({color:0x77766b,roughness:1});
-const shrubMats=[0x59694b,0x68774e,0x7b8050].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:1}));
-for(let i=0;i<950;i++){
-  const x=(rand()-.5)*430,z=(rand()-.5)*600;
-  const y=heightAt(x,z);
-  const nearTrail=Math.abs(x-(Math.sin((-z/5.4)*.075)*25+Math.sin((-z/5.4)*.021)*22))<7;
-  if(nearTrail) continue;
-  if(rand()<.48){
-    const r=.5+rand()*2.8;
-    const rock=new THREE.Mesh(new THREE.DodecahedronGeometry(r,0),rockMat);
-    rock.position.set(x,y+r*.45,z);rock.rotation.set(rand(),rand()*3,rand());rock.scale.y=.5+rand()*.7;rock.castShadow=true;rock.receiveShadow=true;scene.add(rock);
-  } else {
-    const shrub=new THREE.Mesh(new THREE.IcosahedronGeometry(1.8+rand()*2.5,1),shrubMats[Math.floor(rand()*3)]);
-    shrub.position.set(x,y+1,z);shrub.scale.set(1.3,.7,1);shrub.castShadow=true;scene.add(shrub);
-  }
-}
-
-// Simple low-detail runner placeholder, designed to be replaced with a rigged GLB
-const runner=new THREE.Group();scene.add(runner);
-const dark=new THREE.MeshStandardMaterial({color:0x263a36,roughness:.8});
-const jacket=new THREE.MeshStandardMaterial({color:0xc56b3d,roughness:.75});
-const skin=new THREE.MeshStandardMaterial({color:0x9b6d4d,roughness:.9});
-const shorts=new THREE.MeshStandardMaterial({color:0x252c2b,roughness:1});
-function capsule(parent,mat,r,len,x,y,z){
-  const m=new THREE.Mesh(new THREE.CapsuleGeometry(r,len,4,8),mat);m.position.set(x,y,z);m.castShadow=true;parent.add(m);return m;
-}
-capsule(runner,dark,.22,.7,0,1.25,0);
-capsule(runner,jacket,.29,.55,0,1.35,0);
-const head=new THREE.Mesh(new THREE.SphereGeometry(.19,16,12),skin);head.position.set(0,1.95,0);head.castShadow=true;runner.add(head);
-const pack=new THREE.Mesh(new THREE.BoxGeometry(.48,.55,.18),dark);pack.position.set(0,1.42,.27);runner.add(pack);
-const legL=capsule(runner,shorts,.105,.48,-.14,.55,0);
-const legR=capsule(runner,shorts,.105,.48,.14,.55,0);
-const armL=capsule(runner,jacket,.085,.43,-.37,1.35,0);
-const armR=capsule(runner,jacket,.085,.43,.37,1.35,0);
-runner.position.set(0,heightAt(0,140),140);
-
-// Ground-level chase camera
-camera.position.set(0,runner.position.y+4,151);
-const keys={};
-addEventListener('keydown',e=>{keys[e.code]=true;});
-addEventListener('keyup',e=>{keys[e.code]=false;});
-let yaw=0, pitch=.08, dragging=false, lastX=0,lastY=0;
-renderer.domElement.addEventListener('pointerdown',e=>{dragging=true;lastX=e.clientX;lastY=e.clientY;renderer.domElement.setPointerCapture(e.pointerId);});
-renderer.domElement.addEventListener('pointerup',()=>dragging=false);
-renderer.domElement.addEventListener('pointermove',e=>{if(!dragging)return;yaw-=(e.clientX-lastX)*.003;pitch=THREE.MathUtils.clamp(pitch+(e.clientY-lastY)*.002,-.15,.35);lastX=e.clientX;lastY=e.clientY;});
-let distance=0, elapsed=0;
-const clock=new THREE.Clock();
-function animate(){
-  requestAnimationFrame(animate);
-  const dt=Math.min(clock.getDelta(),.04); elapsed+=dt;
-  const sprint=keys.ShiftLeft||keys.ShiftRight;
-  const speed=sprint?15:8;
-  let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0);
-  let side=(keys.KeyD?1:0)-(keys.KeyA?1:0);
-  const moving=forward!==0||side!==0;
-  if(moving){
-    const dir=new THREE.Vector3(Math.sin(yaw),0,-Math.cos(yaw));
-    const right=new THREE.Vector3(Math.cos(yaw),0,Math.sin(yaw));
-    runner.position.addScaledVector(dir,forward*speed*dt);
-    runner.position.addScaledVector(right,side*speed*dt);
-    distance+=Math.sqrt(forward*forward+side*side)*speed*dt/1000;
-    runner.rotation.y=yaw;
-  }
-  runner.position.y=heightAt(runner.position.x,runner.position.z);
-  const runCycle=elapsed*(sprint?13:9);
-  legL.rotation.x=moving?Math.sin(runCycle)*.65:0;
-  legR.rotation.x=moving?Math.sin(runCycle+Math.PI)*.65:0;
-  armL.rotation.x=moving?Math.sin(runCycle+Math.PI)*.35:0;
-  armR.rotation.x=moving?Math.sin(runCycle)*.35:0;
-  runner.position.y+=moving?Math.abs(Math.sin(runCycle*2))*.045:0;
-  const target=new THREE.Vector3(runner.position.x,runner.position.y+1.2,runner.position.z);
-  const camOffset=new THREE.Vector3(Math.sin(yaw)*7,3.3+pitch*5,Math.cos(yaw)*7);
-  const desired=target.clone().add(camOffset);
-  camera.position.lerp(desired,1-Math.pow(.001,dt));
-  camera.lookAt(target.x,target.y+.15,target.z-5);
-  document.getElementById('distance').innerHTML=distance.toFixed(2)+' <span>KM</span>';
-  document.getElementById('altitude').innerHTML=Math.round(1245+runner.position.y*2)+' <span>MASL</span>';
-  document.getElementById('loading').style.display='none';
-  document.querySelector('.status').textContent=moving?(sprint?'SPRINTING':'RUNNING'):'READY';
-  renderer.render(scene,camera);
-}
-animate();
-addEventListener('resize',()=>{
-  camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));
 });
+
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-right');
+map.addControl(new maplibregl.ScaleControl({ maxWidth: 90, unit: 'metric' }), 'bottom-left');
+
+let started = false;
+let mapReady = false;
+let customRenderer;
+let player;
+let leftLeg, rightLeg, leftArm, rightArm;
+let worldScene, worldCamera;
+let lastMapUpdate = 0;
+let lastFrame = performance.now();
+let elapsed = 0;
+let distance = 0;
+let stamina = 100;
+let verticalVelocity = 0;
+let grounded = true;
+let jumpOffset = 0;
+let moveSpeed = 0;
+const keys = Object.create(null);
+const playerPosition = { x: 0, z: 0 };
+const origin = { ...START };
+const routeCoordinates = [];
+const routeLine = { type: 'Feature', properties: {}, geometry: { type: 'LineString', coordinates: [] } };
+
+function localToLngLat(x, z) {
+  const lat = origin.lat + z / 111320;
+  const lng = origin.lng + x / (111320 * Math.cos(origin.lat * Math.PI / 180));
+  return [lng, lat];
+}
+function makeRoute() {
+  const coords = [];
+  for (let i = 0; i <= 180; i++) {
+    const z = i * 4.2;
+    const x = Math.sin(i * 0.055) * 22 + Math.sin(i * 0.018) * 34;
+    coords.push(localToLngLat(x, z));
+  }
+  return coords;
+}
+function capsule(parent, material, radius, length, x, y, z) {
+  const mesh = new THREE.Mesh(new THREE.CapsuleGeometry(radius, length, 5, 10), material);
+  mesh.position.set(x, y, z);
+  mesh.castShadow = true;
+  parent.add(mesh);
+  return mesh;
+}
+function buildRunner() {
+  player = new THREE.Group();
+  const jacket = new THREE.MeshStandardMaterial({ color: 0xc56e43, roughness: 0.82 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x202b29, roughness: 0.95 });
+  const skin = new THREE.MeshStandardMaterial({ color: 0x9a7055, roughness: 0.9 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x34483d, roughness: 1 });
+  capsule(player, jacket, 0.23, 0.55, 0, 1.22, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), skin);
+  head.position.set(0, 1.78, 0); head.castShadow = true; player.add(head);
+  const pack = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.48, 0.2), packMat);
+  pack.position.set(0, 1.3, 0.24); pack.castShadow = true; player.add(pack);
+  leftLeg = capsule(player, dark, 0.095, 0.48, -0.13, 0.52, 0);
+  rightLeg = capsule(player, dark, 0.095, 0.48, 0.13, 0.52, 0);
+  leftArm = capsule(player, jacket, 0.075, 0.4, -0.31, 1.25, 0);
+  rightArm = capsule(player, jacket, 0.075, 0.4, 0.31, 1.25, 0);
+  worldScene.add(player);
+  player.position.set(0, 1180, 0);
+}
+function addEnvironment() {
+  const rockMaterial = new THREE.MeshStandardMaterial({ color: 0x77796b, roughness: 1 });
+  const greenMaterials = [0x405a3e, 0x536b46, 0x68764d].map(color => new THREE.MeshStandardMaterial({ color, roughness: 1 }));
+  let seed = 771;
+  const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < 56; i++) {
+    const side = random() > 0.5 ? 1 : -1;
+    const x = side * (12 + random() * 42);
+    const z = 15 + random() * 330;
+    const lnglat = localToLngLat(x, z);
+    const terrainHeight = map.queryTerrainElevation(lnglat) ?? 1180;
+    if (random() > 0.48) {
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.22, 2.4, 6), rockMaterial);
+      trunk.position.set(x, terrainHeight + 1.2, z); trunk.castShadow = true; worldScene.add(trunk);
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.8 + random() * 1.5, 4.5 + random() * 2, 7), greenMaterials[Math.floor(random() * greenMaterials.length)]);
+      crown.position.set(x, terrainHeight + 4.2, z); crown.castShadow = true; worldScene.add(crown);
+    } else {
+      const rock = new THREE.Mesh(new THREE.DodecahedronGeometry(0.8 + random() * 1.8, 0), rockMaterial);
+      rock.position.set(x, terrainHeight + 0.7, z); rock.rotation.set(random(), random() * 2, random()); rock.castShadow = true; worldScene.add(rock);
+    }
+  }
+}
+function setupThree(gl) {
+  worldScene = new THREE.Scene();
+  worldScene.add(new THREE.HemisphereLight(0xe4f0f2, 0x5d6046, 1.8));
+  const sun = new THREE.DirectionalLight(0xffe2b7, 2.1);
+  sun.position.set(-100, 240, 120);
+  worldScene.add(sun);
+  worldCamera = new THREE.Camera();
+  buildRunner();
+  addEnvironment();
+  customRenderer = new THREE.WebGLRenderer({ canvas: map.getCanvas(), context: gl, antialias: true });
+  customRenderer.autoClear = false;
+  customRenderer.outputColorSpace = THREE.SRGBColorSpace;
+  customRenderer.toneMapping = THREE.ACESFilmicToneMapping;
+}
+const runnerLayer = {
+  id: 'rinjani-runner-3d',
+  type: 'custom',
+  renderingMode: '3d',
+  onAdd(_map, gl) { setupThree(gl); },
+  render(gl, matrix) {
+    if (!customRenderer || !worldScene || !worldCamera) return;
+    const anchor = maplibregl.MercatorCoordinate.fromLngLat(origin, 0);
+    const scale = anchor.meterInMercatorCoordinateUnits();
+    const model = new THREE.Matrix4()
+      .makeTranslation(anchor.x, anchor.y, anchor.z)
+      .multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2))
+      .multiply(new THREE.Matrix4().makeScale(scale, -scale, scale));
+    worldCamera.projectionMatrix = new THREE.Matrix4().fromArray(matrix).multiply(model);
+    worldCamera.matrixWorld.identity();
+    customRenderer.resetState();
+    customRenderer.render(worldScene, worldCamera);
+    map.triggerRepaint();
+  }
+};
+
+map.on('load', () => {
+  mapReady = true;
+  map.setTerrain({ source: 'dem', exaggeration: 1.35 });
+  map.setFog({ range: [0.7, 10], color: '#c8d2c3', 'horizon-blend': 0.12, 'high-color': '#8fa9ad', 'space-color': '#101915', 'star-intensity': 0 });
+  routeCoordinates.push(...makeRoute());
+  routeLine.geometry.coordinates = routeCoordinates;
+  map.addSource('demo-trail', { type: 'geojson', data: routeLine, lineMetrics: true });
+  map.addLayer({
+    id: 'demo-trail-line', type: 'line', source: 'demo-trail',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#e8c78d', 'line-width': 4, 'line-opacity': 0.92, 'line-dasharray': [1.2, 1.1] }
+  });
+  map.addLayer(runnerLayer);
+  $('worldStatus').textContent = '3D TERRAIN ONLINE';
+  setTimeout(() => $('loadingScreen').classList.add('done'), 900);
+  setTimeout(() => $('loadingScreen').style.display = 'none', 1700);
+});
+
+map.on('error', (event) => {
+  if (event?.error) console.warn('Map tile warning:', event.error.message);
+});
+
+function setKey(code, value) { keys[code] = value; }
+window.addEventListener('keydown', (event) => {
+  if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
+  setKey(event.code, true);
+});
+window.addEventListener('keyup', (event) => setKey(event.code, false));
+window.addEventListener('blur', () => Object.keys(keys).forEach(key => keys[key] = false));
+
+document.querySelectorAll('[data-key]').forEach(button => {
+  const code = button.dataset.key;
+  const down = (event) => { event.preventDefault(); setKey(code, true); };
+  const up = (event) => { event.preventDefault(); setKey(code, false); };
+  button.addEventListener('pointerdown', down);
+  button.addEventListener('pointerup', up);
+  button.addEventListener('pointerleave', up);
+  button.addEventListener('pointercancel', up);
+});
+
+$('startButton').addEventListener('click', () => {
+  started = true;
+  $('introPanel').classList.add('hidden');
+  $('hud-top')?.classList.add('active');
+  document.querySelector('.hud-top').classList.add('active');
+  document.querySelector('.stamina-panel').classList.add('active');
+  map.easeTo({ pitch: 72, zoom: 15.2, duration: 1400 });
+});
+$('mapToggle').addEventListener('click', () => {
+  const controls = document.querySelector('.maplibregl-ctrl-top-right');
+  if (controls) controls.style.display = controls.style.display === 'none' ? '' : 'none';
+});
+
+function updateHud(dt, moving, sprinting, altitude) {
+  const totalSeconds = Math.floor(elapsed);
+  const minutes = String(Math.floor(totalSeconds / 60)).padStart(2, '0');
+  const seconds = String(totalSeconds % 60).padStart(2, '0');
+  $('distance').innerHTML = distance.toFixed(2) + ' <i>KM</i>';
+  $('altitude').innerHTML = Math.round(altitude).toLocaleString('en-US') + ' <i>MASL</i>';
+  $('timer').textContent = minutes + ':' + seconds;
+  const pace = moveSpeed > 0.4 ? Math.floor(1000 / moveSpeed) : 0;
+  $('pace').innerHTML = pace ? Math.floor(pace / 60) + ':' + String(pace % 60).padStart(2, '0') + ' <i>/KM</i>' : '— <i>/KM</i>';
+  $('staminaValue').textContent = Math.round(stamina) + '%';
+  $('staminaBar').style.width = stamina + '%';
+  $('condition').innerHTML = '<i></i> ' + (stamina < 20 ? 'LOW STAMINA' : sprinting ? 'PUSHING PACE' : moving ? 'ON THE TRAIL' : 'RECOVERING');
+  $('condition').style.color = stamina < 20 ? '#f0a28d' : '#aebca5';
+}
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+  if (!started || !mapReady || !player) return;
+  elapsed += dt;
+  const forward = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+  const sideways = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+  const sprinting = (keys.ShiftLeft || keys.ShiftRight) && stamina > 1 && (forward || sideways);
+  const moving = !!(forward || sideways);
+  const targetSpeed = sprinting ? 7.2 : 3.8;
+  moveSpeed += ((moving ? targetSpeed : 0) - moveSpeed) * Math.min(1, dt * 4.5);
+  if (moving) {
+    const length = Math.hypot(forward, sideways) || 1;
+    playerPosition.z += (forward / length) * moveSpeed * dt;
+    playerPosition.x += (sideways / length) * moveSpeed * dt;
+    distance += moveSpeed * dt / 1000;
+    player.rotation.y = Math.atan2(sideways, forward);
+  }
+  if (sprinting) stamina = Math.max(0, stamina - 17 * dt);
+  else stamina = Math.min(100, stamina + (moving ? 5 : 11) * dt);
+  if (keys.Space && grounded) { verticalVelocity = 5.2; grounded = false; }
+  verticalVelocity -= 13.5 * dt;
+  jumpOffset += verticalVelocity * dt;
+  if (jumpOffset <= 0) { jumpOffset = 0; verticalVelocity = 0; grounded = true; }
+  const lnglat = localToLngLat(playerPosition.x, playerPosition.z);
+  const terrainHeight = map.queryTerrainElevation(lnglat) ?? 1180;
+  player.position.set(playerPosition.x, terrainHeight + jumpOffset, playerPosition.z);
+  const stride = elapsed * (sprinting ? 13 : 8);
+  const swing = moving ? Math.sin(stride) * 0.58 : 0;
+  leftLeg.rotation.x = swing; rightLeg.rotation.x = -swing;
+  leftArm.rotation.x = -swing * 0.55; rightArm.rotation.x = swing * 0.55;
+  if (now - lastMapUpdate > 100) {
+    map.setCenter(lnglat, { animate: false });
+    lastMapUpdate = now;
+  }
+  updateHud(dt, moving, sprinting, terrainHeight);
+}
+requestAnimationFrame(animate);
+
+window.addEventListener('resize', () => map.resize());
