@@ -7,10 +7,10 @@ const START = { lng: 116.5300, lat: -8.3650 }; // Sembalun foothills, Lombok
 const map = new maplibregl.Map({
   container: 'map',
   center: [START.lng, START.lat],
-  zoom: 14.1,
-  pitch: 68,
+  zoom: 12.8,
+  pitch: 54,
   bearing: -12,
-  maxPitch: 85,
+  maxPitch: 76,
   minZoom: 11,
   maxZoom: 18,
   attributionControl: false,
@@ -29,7 +29,7 @@ const map = new maplibregl.Map({
         tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
         tileSize: 256,
         encoding: 'terrarium',
-        maxzoom: 15,
+        maxzoom: 13,
         attribution: 'Elevation data © AWS Terrain Tiles'
       }
     },
@@ -37,8 +37,7 @@ const map = new maplibregl.Map({
       { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-brightness-max': 0.88, 'raster-saturation': -0.12 } },
       { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#26352a', 'hillshade-highlight-color': '#e2dfc8' } }
     ],
-    terrain: { source: 'dem', exaggeration: 1.35 },
-    sky: { 'sky-type': 'atmosphere', 'sky-atmosphere-sun': [0, 0], 'sky-atmosphere-sun-intensity': 8 }
+    terrain: { source: 'dem', exaggeration: 1.12 }
   }
 });
 
@@ -164,8 +163,10 @@ const runnerLayer = {
 
 map.on('load', () => {
   mapReady = true;
-  map.setTerrain({ source: 'dem', exaggeration: 1.35 });
-  map.setFog({ range: [0.7, 10], color: '#c8d2c3', 'horizon-blend': 0.12, 'high-color': '#8fa9ad', 'space-color': '#101915', 'star-intensity': 0 });
+  map.setTerrain({ source: 'dem', exaggeration: 1.12 });
+  try {
+    map.setFog({ range: [0.7, 10], color: '#c8d2c3', 'horizon-blend': 0.12, 'high-color': '#8fa9ad', 'space-color': '#101915', 'star-intensity': 0 });
+  } catch (error) { console.warn('Atmospheric fog unavailable:', error); }
   routeCoordinates.push(...makeRoute());
   routeLine.geometry.coordinates = routeCoordinates;
   map.addSource('demo-trail', { type: 'geojson', data: routeLine, lineMetrics: true });
@@ -181,8 +182,30 @@ map.on('load', () => {
 });
 
 map.on('error', (event) => {
-  if (event?.error) console.warn('Map tile warning:', event.error.message);
+  if (event?.error) {
+    console.warn('Map tile warning:', event.error.message);
+    const toast = $('errorToast');
+    if (toast && !mapReady) {
+      toast.textContent = 'Sebagian tile peta lambat dimuat. Game tetap mencoba menampilkan area.';
+      toast.style.display = 'block';
+    }
+  }
 });
+
+// Never leave the intro loader covering the game forever if a public tile server stalls.
+setTimeout(() => {
+  const loader = $('loadingScreen');
+  if (loader && !loader.classList.contains('done')) {
+    loader.classList.add('done');
+    setTimeout(() => { loader.style.display = 'none'; }, 750);
+    $('worldStatus').textContent = mapReady ? 'TERRAIN LOADED' : 'MAP CONNECTING';
+    const toast = $('errorToast');
+    if (toast && !mapReady) {
+      toast.textContent = 'Peta masih terhubung. Coba refresh jika citra belum muncul.';
+      toast.style.display = 'block';
+    }
+  }
+}, 12000);
 
 function setKey(code, value) { keys[code] = value; }
 window.addEventListener('keydown', (event) => {
@@ -208,7 +231,7 @@ $('startButton').addEventListener('click', () => {
   $('hud-top')?.classList.add('active');
   document.querySelector('.hud-top').classList.add('active');
   document.querySelector('.stamina-panel').classList.add('active');
-  map.easeTo({ pitch: 72, zoom: 15.2, duration: 1400 });
+  map.easeTo({ pitch: 62, zoom: 14.1, duration: 1400 });
 });
 $('mapToggle').addEventListener('click', () => {
   const controls = document.querySelector('.maplibregl-ctrl-top-right');
