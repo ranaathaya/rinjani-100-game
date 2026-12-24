@@ -1,32 +1,58 @@
 <!doctype html>
 <html lang="id">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#111b18" />
-    <title>RINJANI 100 — Trail Running Experience</title>
-  </head>
-  <body>
-    <div id="app">
-      <div class="topbar">
-        <div class="brand"><span class="brand-mark">R</span><div><strong>RINJANI <span>100</span></strong><small>TRAIL RUNNING EXPERIENCE</small></div></div>
-        <div class="race-pill"><i></i> PROTOTYPE · STAGE 01</div>
-      </div>
-      <div class="hero-copy">
-        <p class="eyebrow">LOMBOK · INDONESIA</p>
-        <h1>THE MOUNTAIN<br><em>IS CALLING.</em></h1>
-        <p class="intro">Step into the trail. Explore the highlands of Rinjani.</p>
-      </div>
-      <div class="hud">
-        <div class="hud-card"><small>ALTITUDE</small><strong id="altitude">1,245 <span>MASL</span></strong></div>
-        <div class="hud-card"><small>TRAIL DISTANCE</small><strong id="distance">0.0 <span>KM</span></strong></div>
-        <div class="hud-card"><small>STATUS</small><strong class="status">READY</strong></div>
-      </div>
-      <div class="controls"><span>W A S D <small>MOVE</small></span><span>MOUSE <small>LOOK</small></span><span>SHIFT <small>SPRINT</small></span><span>SPACE <small>JUMP</small></span></div>
-      <div class="crosshair"></div>
-      <div class="loading" id="loading">PREPARING THE TRAIL<span>...</span></div>
-      <div class="bottom-note">A DIGITAL TRAIL EXPERIENCE <span>•</span> NOT AN OFFICIAL RACE COURSE</div>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#101915" />
+  <meta name="description" content="RINJANI 100 — immersive 3D trail running browser game." />
+  <title>RINJANI 100 | Mountain Trail Experience</title>
+</head>
+<body>
+  <main id="game">
+    <div id="map"></div>
+    <div class="vignette"></div>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="RINJANI 100 home">
+        <span class="brand-symbol">R<span>100</span></span>
+        <span class="brand-copy"><strong>RINJANI <b>100</b></strong><small>MOUNTAIN TRAIL EXPERIENCE</small></span>
+      </a>
+      <div class="event-tag"><i></i> LOMBOK · INDONESIA <span> / </span> DEMO STAGE</div>
+      <button id="mapToggle" class="icon-button" title="Toggle map controls">⌖</button>
+    </header>
+
+    <section class="intro-panel" id="introPanel">
+      <div class="intro-kicker"><span></span> THE MOUNTAIN IS CALLING</div>
+      <h1>FIND YOUR<br><em>LIMIT.</em></h1>
+      <p>Masuki jalur pegunungan Rinjani. Atur ritme, jaga stamina, dan taklukkan tanjakan.</p>
+      <div class="intro-meta"><span>01 <small>TRAIL MODE</small></span><span>3D <small>TERRAIN</small></span><span>∞ <small>EXPLORE</small></span></div>
+      <button id="startButton" class="start-button">MULAI BERLARI <span>↗</span></button>
+      <small class="demo-note">Lintasan eksplorasi demo — bukan rute resmi lomba.</small>
+    </section>
+
+    <section class="hud-top">
+      <div class="metric"><small>DISTANCE</small><strong id="distance">0.00 <i>KM</i></strong></div>
+      <div class="metric"><small>ALTITUDE</small><strong id="altitude">1,150 <i>MASL</i></strong></div>
+      <div class="metric"><small>PACE</small><strong id="pace">— <i>/KM</i></strong></div>
+      <div class="metric timer"><small>ELAPSED</small><strong id="timer">00:00</strong></div>
+    </section>
+
+    <aside class="stamina-panel">
+      <div class="stamina-head"><span>STAMINA</span><strong id="staminaValue">100%</strong></div>
+      <div class="stamina-track"><span id="staminaBar"></span></div>
+      <div class="condition" id="condition"><i></i> READY TO RUN</div>
+    </aside>
+
+    <div class="center-reticle"><span></span></div>
+    <div class="bottom-left"><span class="live-dot"></span><span id="worldStatus">LOADING TERRAIN</span><b>•</b><span>SEmbalun foothills</span></div>
+    <div class="control-hint"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>MOVE</span><kbd>SHIFT</kbd><span>SPRINT</span><kbd>SPACE</kbd><span>JUMP</span><kbd>DRAG</kbd><span>LOOK</span></div>
+    <div class="mobile-controls" id="mobileControls">
+      <div class="dpad"><button data-key="KeyW">▲</button><div><button data-key="KeyA">◀</button><button data-key="KeyS">▼</button><button data-key="KeyD">▶</button></div></div>
+      <button class="mobile-action" data-key="ShiftLeft">RUN</button>
     </div>
-    <script type="module" src="/src/main.js"></script>
-  </body>
+    <div class="map-credit">3D TERRAIN · © ESRI · AWS TERRAIN TILES · MAPLIBRE</div>
+    <div class="loading-screen" id="loadingScreen"><div class="loader-mark">R<span>100</span></div><strong>BUILDING THE TRAIL</strong><span>Loading elevation and terrain imagery</span><div class="loader-line"><i></i></div></div>
+    <div class="error-toast" id="errorToast"></div>
+  </main>
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
