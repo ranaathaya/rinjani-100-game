@@ -1,30 +1,36 @@
-# RINJANI 100 — 3D Trail Running Prototype
+# RINJANI 100 — Mountain Trail Experience
 
-A browser-based third-person trail-running prototype built with Vite and Three.js.
-
-## Requirements
-- Node.js 18+ (recommended)
+A browser-based third-person trail-running prototype using MapLibre GL JS, AWS Terrain Tiles, Three.js and Vite.
 
 ## Run locally
 ```bash
 npm install
 npm run dev
 ```
-Open the local URL printed by Vite.
 
 ## Controls
-- **W / A / S / D** — move
-- **Shift** — sprint
-- **Mouse drag** — look around
+- W / A / S / D or arrow keys: move
+- Shift: sprint (uses stamina)
+- Space: jump
+- Drag the map: look around / change view
+- Mobile: use the on-screen directional controls
 
-## Prototype scope
-Stage 1 includes a procedural highland landscape, a winding trail, rocks and shrubs, a placeholder runner, a third-person follow camera, and a basic HUD.
+## Current Stage 2 features
+- MapLibre GL JS map with 3D terrain enabled.
+- Esri World Imagery satellite basemap.
+- AWS Terrain Tiles (Terrarium encoding) as elevation source.
+- Three.js custom layer for a simple 3D runner and nearby environment props.
+- Third-person high-pitch terrain view, trail overlay, stamina, pace, distance, altitude and elapsed-time HUD.
+- GitHub Pages deployment through GitHub Actions.
 
-The terrain and route are illustrative procedural geometry; they are not an accurate geographic reconstruction of Mount Rinjani or the official RINJANI 100 race course. The runner is also a placeholder and can later be replaced with a rigged 3D character.
+## Important accuracy note
+The current start area is the Sembalun foothills and the displayed trail is a generated demo path for gameplay testing. It is **not** an official RINJANI 100 GPX course, and the player character is a procedural placeholder rather than a scanned or rigged human model. Terrain fidelity depends on the public elevation and imagery tile services.
 
-## Next development steps
-1. Replace the placeholder runner with an animated GLB character.
-2. Build terrain and route geometry from verified elevation and GPX data.
-3. Add trail boundaries, collision, checkpoints, stamina, and race timing.
-4. Add mobile controls and performance optimizations.
-5. Deploy with GitHub Pages or another static hosting provider.
+## Data credits
+- Satellite imagery: Esri World Imagery (attribution displayed in map).
+- Elevation: AWS Terrain Tiles / Terrarium.
+- Map renderer: MapLibre GL JS.
+- 3D scene and character: Three.js.
+
+## Deployment
+The repository is configured for GitHub Pages. GitHub Actions builds the Vite app and publishes the `dist` directory.
