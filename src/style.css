@@ -13,3 +13,71 @@
 .loading-screen{position:absolute;z-index:10;inset:0;background:#101915;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;transition:opacity .7s}.loading-screen.done{opacity:0;pointer-events:none}.loader-mark{font:900 43px 'Barlow Condensed';color:#e2ebd1}.loader-mark span{font:700 12px 'DM Sans';color:#d3dfb9}.loading-screen strong{font:700 10px 'Space Mono';letter-spacing:2px}.loading-screen>span{font:9px 'Space Mono';color:#9ca995}.loader-line{width:170px;height:2px;background:#ffffff22;margin-top:10px}.loader-line i{display:block;width:30%;height:100%;background:#d3dfb9;animation:load 1.5s ease-in-out infinite}@keyframes load{0%{transform:translateX(0)}100%{transform:translateX(120px)}}.error-toast{position:absolute;z-index:12;bottom:80px;left:50%;transform:translateX(-50%);background:#411f1bdc;border:1px solid #ffb4a5;color:#fff;padding:12px 16px;font-size:11px;max-width:90%;display:none}
 .mobile-controls{display:none}
 @media(max-width:760px){.topbar{height:68px;padding:0 18px}.brand-symbol{width:36px;height:36px}.brand-copy strong{font-size:18px}.event-tag{font-size:7px;letter-spacing:.5px}.event-tag span{padding:0 3px}.intro-panel{left:7vw;top:20%;width:78vw}.intro-panel h1{font-size:76px}.intro-panel p{font-size:11px;max-width:260px}.intro-meta{margin:19px 0;gap:18px}.intro-meta span{font-size:18px}.hud-top{top:78px;width:94%;justify-content:center}.metric{min-width:0;flex:1;padding:9px 8px}.metric small{font-size:6px;letter-spacing:.6px}.metric strong{font-size:18px}.metric strong i{font-size:6px}.stamina-panel{right:15px;top:auto;bottom:122px;width:145px;padding:10px}.bottom-left{left:16px;bottom:85px;font-size:7px}.control-hint{display:none}.mobile-controls{display:flex;position:absolute;z-index:6;bottom:18px;left:16px;right:16px;justify-content:space-between;align-items:end;pointer-events:none}.dpad{display:flex;flex-direction:column;align-items:center;gap:4px}.dpad>div{display:flex;gap:4px}.dpad button,.mobile-action{pointer-events:auto;width:42px;height:38px;border:1px solid #ffffff60;border-radius:5px;background:#101a16bb;color:white;font-size:14px;backdrop-filter:blur(8px);touch-action:none}.mobile-action{width:66px;height:54px;border-radius:50%;font:700 9px 'Space Mono';background:#d3dfb9;color:#152017}.map-credit{font-size:6px;right:8px;bottom:5px}.icon-button{display:block}.maplibregl-ctrl-top-right{top:75px;right:9px}.intro-panel.hidden{opacity:0}.demo-note{font-size:7px}}
+
+
+/* Rana Campersite visual identity: forest green, terracotta and warm cream. */
+:root{color:#233D32;background:#F5F2E9}
+body,#game{background:#F5F2E9;color:#233D32}
+#map canvas{filter:saturate(.76) sepia(.08) contrast(.98)}
+.vignette{background:linear-gradient(180deg,rgba(35,61,50,.74) 0%,transparent 25%,transparent 58%,rgba(35,61,50,.42) 100%),linear-gradient(90deg,rgba(35,61,50,.18),transparent 58%)}
+.topbar{background:linear-gradient(180deg,rgba(35,61,50,.97),rgba(35,61,50,.78));border-bottom:1px solid rgba(245,242,233,.2)}
+.brand-symbol{border-color:#F5F2E9;color:#F5F2E9}
+.brand-symbol span{background:#BD6E50;color:#F5F2E9}
+.brand-copy strong{color:#F5F2E9}
+.brand-copy strong b{color:#E7C9A9}
+.brand-copy small,.event-tag{color:#F5F2E9}
+.event-tag i,.live-dot{background:#D9B982;box-shadow:0 0 12px rgba(217,185,130,.8)}
+.event-tag span{color:#D9B982}
+.intro-panel{width:min(450px,43vw);padding:27px 29px;background:rgba(245,242,233,.96);border:1px solid rgba(35,61,50,.18);border-radius:12px;box-shadow:0 18px 55px rgba(20,35,28,.28);text-shadow:none;color:#233D32}
+.intro-kicker{color:#BD6E50}
+.intro-kicker span{background:#BD6E50}
+.intro-panel h1{color:#233D32;text-shadow:none}
+.intro-panel h1 em{color:#BD6E50}
+.intro-panel p{color:#42594D}
+.intro-meta span{color:#233D32}
+.intro-meta small{color:#718075}
+.start-button{background:#BD6E50;color:#F5F2E9;border-radius:4px;box-shadow:0 8px 24px rgba(35,61,50,.16)}
+.start-button:hover{background:#A95D43}
+.demo-note{color:#627267}
+.hud-top{background:rgba(245,242,233,.94);border:1px solid rgba(35,61,50,.25);box-shadow:0 10px 30px rgba(35,61,50,.12)}
+.metric{border-right-color:rgba(35,61,50,.16)}
+.metric small{color:#627267}
+.metric strong{color:#233D32}
+.metric strong i{color:#BD6E50}
+.stamina-panel{background:rgba(245,242,233,.95);border:1px solid rgba(35,61,50,.22);box-shadow:0 10px 30px rgba(35,61,50,.12)}
+.stamina-head{color:#627267}
+.stamina-head strong{color:#233D32}
+.stamina-track{background:rgba(35,61,50,.15)}
+.stamina-track span{background:#BD6E50}
+.condition{color:#627267}
+.condition i{background:#BD6E50}
+.bottom-left{padding:9px 12px;border:1px solid rgba(35,61,50,.2);border-radius:5px;background:rgba(245,242,233,.94);color:#233D32;text-shadow:none;box-shadow:0 6px 18px rgba(35,61,50,.12)}
+.bottom-left b{color:#BD6E50}
+.control-hint{background:rgba(35,61,50,.94);border:1px solid rgba(245,242,233,.3);color:#F5F2E9}
+.control-hint kbd{border-color:rgba(245,242,233,.45);color:#F5F2E9}
+.control-hint span{color:#D9B982}
+.map-credit{background:rgba(35,61,50,.82);padding:5px 8px;border-radius:3px;color:#F5F2E9}
+.maplibregl-ctrl-top-right{opacity:1}
+.maplibregl-ctrl-group{background:#233D32!important;border:1px solid rgba(245,242,233,.5)!important;border-radius:6px!important}
+.maplibregl-ctrl-group button{filter:invert(1);opacity:.95}
+.loading-screen{background:#233D32;color:#F5F2E9}
+.loader-mark{color:#F5F2E9}
+.loader-mark span{color:#D9B982}
+.loader-line i{background:#BD6E50}
+.error-toast{background:#BD6E50;border:1px solid #F5F2E9;color:#F5F2E9;border-radius:6px}
+.track-marker{display:flex;align-items:center;gap:6px;white-space:nowrap;font:700 8px 'Space Mono',monospace;color:#233D32;filter:drop-shadow(0 2px 5px rgba(35,61,50,.25))}
+.track-marker span{display:block;width:15px;height:15px;border:3px solid #233D32;border-radius:50%;background:#F5F2E9;box-shadow:0 0 0 4px rgba(245,242,233,.68)}
+.track-marker-finish span{background:#BD6E50;border-color:#F5F2E9;box-shadow:0 0 0 4px rgba(189,110,80,.28)}
+.track-marker b{padding:5px 7px;border:1px solid rgba(35,61,50,.25);border-radius:3px;background:#F5F2E9;letter-spacing:.8px}
+@media(max-width:760px){
+  .intro-panel{top:18%;left:5vw;width:88vw;padding:19px 20px;border-radius:10px}
+  .intro-panel h1{font-size:65px;margin:15px 0 12px}
+  .intro-panel p{font-size:10px;line-height:1.55;max-width:100%}
+  .intro-meta{gap:16px;margin:16px 0}
+  .intro-meta span{font-size:17px}
+  .intro-meta small{font-size:7px}
+  .demo-note{font-size:6px}
+  .bottom-left{left:12px;bottom:84px;padding:7px 9px}
+  .track-marker{font-size:7px}
+  .track-marker span{width:12px;height:12px}
+}
