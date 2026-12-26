@@ -33,14 +33,21 @@
 <input id="seek" type="range" min="0" max="10000" value="0" aria-label="Geser posisi di jalur" disabled>
 </div>
 <div class="controls">
-<button id="tur" class="primary" disabled>Mulai tur</button>
-<button id="speed" aria-label="Kecepatan tur" disabled>1×</button>
+<div class="tour-actions">
+<button id="tur" class="primary" disabled>▶ Mulai tur</button>
+<div class="speed-control" role="group" aria-label="Kecepatan tur">
+<button data-speed="0.5" aria-pressed="false" disabled>0,5×</button>
+<button data-speed="1" aria-pressed="true" disabled>1×</button>
+<button data-speed="1.5" aria-pressed="false" disabled>1,5×</button>
+<button data-speed="2" aria-pressed="false" disabled>2×</button>
+</div>
+<button id="home" disabled>↶ Ke awal</button>
+</div>
 <div class="views" role="group" aria-label="Ketinggian kamera">
 <button data-view="dekat" aria-pressed="false" disabled>Dekat</button>
 <button data-view="sedang" aria-pressed="false" disabled>Sedang</button>
 <button data-view="tinggi" aria-pressed="true" disabled>Tinggi</button>
 </div>
-<button id="home" disabled>Ke awal</button>
 </div>
 <p id="info"></p>
 <button id="exit">Keluar layar penuh</button>
