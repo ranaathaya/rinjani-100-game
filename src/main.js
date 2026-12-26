@@ -246,21 +246,30 @@ $('tilt').onclick = () => {
   toggle('tilt', flat);
   if (!playing) map.easeTo({ pitch: flat ? 0 : following ? VIEWS[view].pitch : 50, duration: 600 });
 };
-$('dusk').onclick = () => {
-  const on = document.body.classList.toggle('night');
-  setSky(on); toggle('dusk', on);
-};
+// Satu kontrol tampilan: alami, warna asli, lalu suasana senja.
+const DISPLAY_MODES = [
+  { label: 'Alami', original: false, dusk: false },
+  { label: 'Warna asli', original: true, dusk: false },
+  { label: 'Senja', original: false, dusk: true }
+];
+let displayMode = 0;
+function setDisplayMode(index) {
+  displayMode = index;
+  const mode = DISPLAY_MODES[index];
+  map.setLayoutProperty('sat-asli', 'visibility', mode.original ? 'visible' : 'none');
+  map.setLayoutProperty('sat-forest', 'visibility', mode.original ? 'none' : 'visible');
+  document.body.classList.toggle('night', mode.dusk);
+  setSky(mode.dusk);
+  $('tampilan').textContent = mode.label;
+  toggle('tampilan', index !== 0);
+}
+$('tampilan').onclick = () => setDisplayMode((displayMode + 1) % DISPLAY_MODES.length);
 $('rute').onclick = () => {
   routeVisible = !routeVisible;
   ['route-casing', 'route-line'].forEach(id => map.setLayoutProperty(id, 'visibility', routeVisible ? 'visible' : 'none'));
   toggle('rute', routeVisible);
 };
-$('warna').onclick = () => {
-  const asli = map.getLayoutProperty('sat-asli', 'visibility') === 'none';
-  map.setLayoutProperty('sat-asli', 'visibility', asli ? 'visible' : 'none');
-  map.setLayoutProperty('sat-forest', 'visibility', asli ? 'none' : 'visible');
-  toggle('warna', asli);
-};
+
 
 // Layar penuh: hanya peta dan info analisis. iPhone tidak mendukung fullscreen untuk
 // elemen halaman, jadi di sana cukup tombol lain yang disembunyikan.
