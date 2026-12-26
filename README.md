@@ -1,6 +1,6 @@
 # RINJANI 100 — Mountain Trail Experience
 
-A browser-based third-person trail-running prototype using MapLibre GL JS, AWS Terrain Tiles, Three.js and Vite.
+Peta 3D dan tur jalur Bao Daya dengan MapLibre GL JS, AWS Terrain Tiles dan Vite.
 
 ## Run locally
 ```bash
@@ -8,31 +8,22 @@ npm install
 npm run dev
 ```
 
-## Controls
-- W / A / S / D or arrow keys: move
-- Shift: sprint (uses stamina)
-- Space: jump
-- Drag the map: look around / change view
-- Mobile: use the on-screen directional controls
+## Tur pendakian
+- "Mulai tur": pendaki berjalan dari start ke finish menyusuri jalur, kamera mengikuti arah jalan (150 detik pada 1×).
+- Geser grafik elevasi untuk lompat ke titik mana pun. Sentuh peta untuk menjeda.
+- Kamera: Dekat / Sedang / Tinggi. Tampilan: 2D, rute, warna asli, senja.
 
-## Current Stage 2 features
-- MapLibre GL JS map with 3D terrain enabled.
-- Bao Daya Hike GPS route imported from a user-provided GPX file.
-- 21,187 original GPS samples represented by a 588-vertex map line simplified within approximately 2 m for browser rendering.
-- Esri World Imagery satellite basemap.
-- AWS Terrain Tiles (Terrarium encoding) as elevation source.
-- Three.js custom layer for a simple 3D runner and nearby environment props.
-- Third-person high-pitch terrain view, trail overlay, stamina, pace, distance, altitude and elapsed-time HUD.
-- GitHub Pages deployment through GitHub Actions.
-
-## Important accuracy note
-The displayed Bao Daya Hike line is derived from the user-provided GPX recorded on 26 December 2026. Its original 21,187 GPS samples are simplified to 588 vertices with an approximately 2 m tolerance for efficient browser rendering. It is a recorded hiking track, **not** an official RINJANI 100 race course. The player character is a procedural placeholder rather than a scanned or rigged human model. Terrain fidelity depends on the public elevation and imagery tile services.
+## Data
+- Posisi pendaki dan semua angka dihitung dari seluruh 21.187 titik GPS; garis di layar hanya disederhanakan di bawah 1 piksel. Jarak sekitar 9,09 km, elevasi 1.178,7–1.578,3 mdpl.
+- Total tanjakan dihitung dari elevasi GPS dengan ambang 2 m (sekitar 398 m).
+- Ini rekaman pendakian, bukan rute resmi lomba.
+- Warna "hijau hutan" adalah olahan warna citra satelit; tombol "Warna asli" menampilkan citra tanpa olahan.
+- Relief diperbesar 1,2× (ubah `EXAGGERATION` di `src/main.js`; 1 = asli).
 
 ## Data credits
 - Satellite imagery: Esri World Imagery (attribution displayed in map).
 - Elevation: AWS Terrain Tiles / Terrarium.
 - Map renderer: MapLibre GL JS.
-- 3D scene and character: Three.js.
 
 ## Deployment
 The repository is configured for GitHub Pages. GitHub Actions builds the Vite app and publishes the `dist` directory.
