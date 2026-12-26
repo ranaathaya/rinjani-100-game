@@ -76,3 +76,53 @@ body.full .speed-control,body.full .views,body.full #home{display:none}
 body.full button.primary,body.full #exit{box-shadow:0 2px 8px #0004}
 body.full button.primary,body.full button.primary:hover{background:#12291b30;color:#fff;font-weight:600}
 body.full #exit{display:block;position:absolute;left:0;bottom:calc(100% + 8px);width:140px;height:38px;min-height:38px;padding:0 8px;border:1px solid #ffffff80;border-radius:8px;background:#12291b30;color:#fff;font-size:11px}
+
+/* Responsive viewport: HP kecil, layar tinggi, landscape, dan notch. */
+html,body,#map-shell{min-height:100%;height:100%;height:100dvh}
+#map{min-height:0}
+#panel{max-height:calc(100dvh - 150px);overflow-y:auto;overscroll-behavior:contain}
+button{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.profile input{touch-action:pan-y}
+@media(max-width:380px){
+  .brand{left:8px;top:8px;padding:7px 10px}
+  .brand b{font-size:12px}
+  .brand small{font-size:10px}
+  #tools{left:8px;right:8px;top:58px}
+  #tools button{font-size:9px;min-width:0}
+  #panel{width:calc(100% - 16px);bottom:calc(8px + env(safe-area-inset-bottom));padding:8px 8px 6px}
+  dl{gap:2px}
+  dt{font-size:8px}
+  dd{font-size:16px}
+  .profile{height:42px}
+  .controls{gap:5px;margin-top:6px}
+  .tour-actions{gap:4px}
+  .tour-actions>button{font-size:10px;padding-inline:3px}
+  .views{height:40px}
+  .controls .views button{height:34px;min-height:34px;font-size:10px;padding-inline:4px}
+}
+@media(max-height:700px) and (orientation:portrait){
+  #panel{max-height:calc(100dvh - 130px)}
+  dl{margin-bottom:5px}
+  .profile{height:34px}
+  .controls{gap:4px;margin-top:5px}
+  .tour-actions>button{height:36px;min-height:36px}
+  .views{height:38px}
+  .controls .views button{height:32px;min-height:32px}
+}
+@media(orientation:landscape) and (max-height:520px){
+  .brand{top:8px;left:8px;padding:6px 9px}
+  #tools{top:8px;right:8px;left:auto;width:min(46vw,390px)}
+  #panel{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));transform:none;width:min(420px,48vw);max-height:calc(100dvh - 16px);padding:7px 9px}
+  dl{gap:4px;margin-bottom:4px}
+  dt{font-size:8px;min-height:18px}
+  dd{font-size:16px}
+  .profile{height:28px}
+  .controls{gap:4px;margin-top:4px}
+  .tour-actions>button{height:34px;min-height:34px;font-size:10px}
+  .views{height:34px}
+  .controls .views button{height:28px;min-height:28px;font-size:10px}
+  #info{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;transition-duration:.01ms!important;animation-duration:.01ms!important}
+}
