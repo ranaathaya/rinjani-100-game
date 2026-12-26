@@ -65,10 +65,11 @@ button.primary:hover{background:#ffc15c}
   .views{width:100%}
   #tools button{padding:6px 4px}
 }
-/* Layar penuh: tombol aksi dan keluar sejajar, tidak berubah lebar saat label berganti. */
-body.full .controls{position:absolute;right:0;bottom:calc(100% + 8px);width:160px;display:block;margin:0}
+/* Layar penuh: dua tombol ringkas, transparan, dan sejajar. */
+body.full .controls{position:absolute;right:0;bottom:calc(100% + 8px);width:140px;display:block;margin:0}
 body.full .tour-actions{display:block;width:100%}
-body.full .tour-actions>#tur{display:block;width:160px;height:44px;min-height:44px;padding:0 10px;font-size:13px;border-radius:10px}
+body.full .tour-actions>#tur{display:block;width:140px;height:38px;min-height:38px;padding:0 8px;font-size:11px;border:1px solid #ffffff80;border-radius:8px;background:#12291b30;color:#fff}
 body.full .speed-control,body.full .views,body.full #home{display:none}
-body.full button.primary,body.full #exit{box-shadow:0 4px 14px #0007}
-body.full #exit{display:block;position:absolute;left:0;bottom:calc(100% + 8px);width:160px;height:44px;min-height:44px;padding:0 10px;border-radius:10px;background:#12291be6;font-size:13px}
+body.full button.primary,body.full #exit{box-shadow:0 2px 8px #0004}
+body.full button.primary,body.full button.primary:hover{background:#12291b30;color:#fff;font-weight:600}
+body.full #exit{display:block;position:absolute;left:0;bottom:calc(100% + 8px);width:140px;height:38px;min-height:38px;padding:0 8px;border:1px solid #ffffff80;border-radius:8px;background:#12291b30;color:#fff;font-size:11px}
