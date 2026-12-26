@@ -1,189 +1,270 @@
 import maplibregl from 'maplibre-gl';
+import 'maplibre-gl/dist/maplibre-gl.css';
 import './style.css';
+import { buildTrack } from './track.js';
+import { loadForestTile } from './forest-tiles.js';
 
 const $ = id => document.getElementById(id);
 const START = [116.547267, -8.377812];
-let coords = [[116.547267, -8.377812, 1178.8]];
-let routeBounds = new maplibregl.LngLatBounds();
-let flat = false, dusk = false, routeVisible = true, tourTimers = [], tourRunning = false;
+const SAT = 'server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}';
+const DEM = {
+  type: 'raster-dem',
+  tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+  tileSize: 256, encoding: 'terrarium', maxzoom: 14
+};
+const EXAGGERATION = 1.2;           // 1 = proporsi asli
+const TOUR_SECONDS = 150;           // lama tur penuh pada kecepatan 1×
+const VIEWS = {                     // ketinggian kamera tur
+  dekat: { zoom: 16.9, pitch: 62 },
+  sedang: { zoom: 16.1, pitch: 55 },
+  tinggi: { zoom: 15.3, pitch: 48 }
+};
+
+let track, hiker, routeBounds;
+let s = 0, playing = false, following = false, speed = 1, view = 'tinggi';
+let frame = 0, last = 0, lastPaint = 0, cam = null;
+let flat = false, routeVisible = true;
+
+maplibregl.addProtocol('forest', loadForestTile);
+
+const sat = protocol => ({
+  type: 'raster', tiles: [protocol + SAT], tileSize: 256, maxzoom: 18,
+  attribution: 'Citra © Esri, Maxar, Earthstar Geographics'
+});
 
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://tiles.openfreemap.org/styles/liberty',
-  center: START, zoom: 13.2, pitch: 70, bearing: -125,
-  maxPitch: 80, minZoom: 8, maxZoom: 20, attributionControl: false
+  style: {
+    version: 8,
+    sources: {
+      forest: sat('forest://'),
+      asli: sat('https://'),
+      terrain: { ...DEM, attribution: 'Terrain Tiles · AWS' },
+      shade: DEM
+    },
+    layers: [
+      { id: 'bg', type: 'background', paint: { 'background-color': '#2f4a2c' } },
+      { id: 'sat-forest', type: 'raster', source: 'forest', paint: { 'raster-saturation': 0.08, 'raster-contrast': 0.08 } },
+      { id: 'sat-asli', type: 'raster', source: 'asli', layout: { visibility: 'none' } },
+      { id: 'hillshade', type: 'hillshade', source: 'shade', paint: {
+        'hillshade-exaggeration': 0.32, 'hillshade-shadow-color': '#0c2214',
+        'hillshade-highlight-color': '#f1f4cf', 'hillshade-illumination-direction': 315
+      } }
+    ],
+    terrain: { source: 'terrain', exaggeration: EXAGGERATION }
+  },
+  center: START, zoom: 14, pitch: 62, bearing: -125,
+  maxPitch: 75, minZoom: 9, maxZoom: 18.5,
+  pixelRatio: Math.min(devicePixelRatio, 1.5),   // jauh lebih ringan di HP
+  fadeDuration: 0,
+  attributionControl: { compact: true }
 });
-map.addControl(new maplibregl.NavigationControl({visualizePitch:true}), 'bottom-right');
-map.addControl(new maplibregl.ScaleControl({maxWidth:110,unit:'metric'}), 'bottom-right');
+map.addControl(new maplibregl.NavigationControl({ visualizePitch: true }), 'top-left');
 
-const pad = () => innerWidth <= 720
-  ? {top:100,right:18,bottom:70,left:18}
-  : {top:100,right:90,bottom:70,left:90};
+function setSky(dusk) {
+  map.setSky({
+    'sky-color': dusk ? '#2b3550' : '#7fb0d8',
+    'horizon-color': dusk ? '#c98a5e' : '#d5e5e4',
+    'fog-color': dusk ? '#4a5148' : '#c3d5c6',
+    'sky-horizon-blend': 0.6, 'horizon-fog-blend': 0.6, 'fog-ground-blend': 0.75
+  });
+}
 
-function makeMarker(kind,label) {
+function marker(kind, label, p, anchor = 'bottom') {
   const el = document.createElement('div');
   el.className = 'pin ' + kind;
-  el.innerHTML = '<i></i><span>' + label + '</span>';
-  return el;
-}
-function stopTour() {
-  tourTimers.forEach(clearTimeout); tourTimers = [];
-  tourRunning = false;
-  $('tur').textContent = 'Tur udara';
-  $('tur').classList.remove('selected');
-  $('narasi').textContent = '';
-}
-function setSky() {
-  try {
-    map.setSky({
-      'sky-color': dusk ? '#263b31' : '#91b6a0',
-      'horizon-color': dusk ? '#52695d' : '#d9e6d9',
-      'fog-color': dusk ? '#31463b' : '#dce8dd',
-      'sky-horizon-blend': 0.62,
-      'horizon-fog-blend': 0.48
-    });
-  } catch(e) {}
+  el.innerHTML = '<span>' + label + '</span><i></i>';
+  return new maplibregl.Marker({ element: el, anchor }).setLngLat([p[0], p[1]]).addTo(map);
 }
 
-// Recolor the vector basemap into a natural forest-green palette.
-function applyForestPalette() {
-  const layers = map.getStyle()?.layers || [];
-  for (const layer of layers) {
-    const id = (layer.id || '').toLowerCase();
-    const sourceLayer = (layer['source-layer'] || '').toLowerCase();
-    const key = id + ' ' + sourceLayer;
-    try {
-      if (layer.type === 'background') {
-        map.setPaintProperty(layer.id, 'background-color', '#e5ecdf');
-      } else if (layer.type === 'fill') {
-        if (/water|ocean|river|lake/.test(key)) {
-          map.setPaintProperty(layer.id, 'fill-color', '#a9c9c2');
-        } else if (/wood|forest|tree|orchard/.test(key)) {
-          map.setPaintProperty(layer.id, 'fill-color', '#527b55');
-          map.setPaintProperty(layer.id, 'fill-opacity', 0.88);
-        } else if (/park|grass|meadow|green|garden|vegetation/.test(key)) {
-          map.setPaintProperty(layer.id, 'fill-color', '#91ad83');
-        } else if (/farmland|farm|scrub|heath/.test(key)) {
-          map.setPaintProperty(layer.id, 'fill-color', '#b5c49a');
-        } else if (/building/.test(key)) {
-          map.setPaintProperty(layer.id, 'fill-color', '#c8c9b8');
-          map.setPaintProperty(layer.id, 'fill-opacity', 0.72);
-        }
-      } else if (layer.type === 'line') {
-        if (/waterway/.test(key)) {
-          map.setPaintProperty(layer.id, 'line-color', '#91bcb5');
-        } else if (/path|track|footway|steps/.test(key)) {
-          map.setPaintProperty(layer.id, 'line-color', '#b8a98c');
-        } else if (/road|street|highway|transportation/.test(key) && !/casing|outline/.test(id)) {
-          map.setPaintProperty(layer.id, 'line-color', '#e8e4d5');
-        }
-      }
-    } catch(e) {}
-  }
+// Jalur yang sudah dilewati diwarnai, sisanya tetap putih.
+function paintProgress() {
+  const t = Math.min(Math.max(s / track.total, 0.00001), 0.99999);
+  map.setPaintProperty('route-line', 'line-gradient',
+    ['step', ['line-progress'], '#ffb02e', t, '#f7fbe9']);
 }
-function flyTour() {
-  stopTour();
-  tourRunning = true;
-  $('tur').textContent = 'Hentikan';
-  $('tur').classList.add('selected');
-  const steps = [0,.12,.25,.39,.53,.68,.82,1].map(v => Math.round(v * (coords.length-1)));
-  const bearings = [-125,-105,-85,-115,-145,-125,-95,-125];
-  steps.forEach((idx,i) => {
-    const timer = setTimeout(() => {
-      if (!tourRunning) return;
-      $('narasi').textContent = 'Tur udara · ' + (i+1) + ' / ' + steps.length;
-      map.flyTo({
-        center: coords[idx].slice(0,2),
-        zoom: i===0 ? 15.2 : 15.8,
-        pitch: i===steps.length-1 ? 68 : 72,
-        bearing: bearings[i], duration: 5200, curve: 1.35, essential: true
-      });
-      if (i === steps.length-1) {
-        const end = setTimeout(() => stopTour(), 5400);
-        tourTimers.push(end);
-      }
-    }, i*5900);
-    tourTimers.push(timer);
+
+const km = m => (m / 1000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = v => Math.round(v).toLocaleString('id-ID');
+
+function drawProfile() {
+  const c = $('profile'), dpr = Math.min(devicePixelRatio, 2);
+  const w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  const g = c.getContext('2d');
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, w, h);
+  const min = 1170, max = 1590;
+  const y = e => h - 2 - (e - min) / (max - min) * (h - 6);
+  const shape = () => {
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 2) g.lineTo(x, y(track.at(x / w * track.total).ele));
+    g.lineTo(w, h); g.closePath();
+  };
+  const x = s / track.total * w;
+  shape(); g.fillStyle = '#ffffff2e'; g.fill();
+  g.save(); g.beginPath(); g.rect(0, 0, x, h); g.clip();
+  shape(); g.fillStyle = '#ffb02e'; g.fill(); g.restore();
+  g.fillStyle = '#fff'; g.fillRect(x - 1, 0, 2, h);
+}
+
+function updateHud() {
+  const p = track.at(s), slope = Math.round(track.slope(s));
+  $('s-km').textContent = km(s);
+  $('s-ele').textContent = num(p.ele);
+  $('s-gain').textContent = num(p.gain);
+  $('s-slope').textContent = (slope > 0 ? '+' : '') + slope;
+  $('seek').value = Math.round(s / track.total * 10000);
+  $('seek').setAttribute('aria-valuetext', 'Kilometer ' + km(s));
+  hiker.setLngLat([p.lng, p.lat]);
+  drawProfile();
+}
+
+// Kamera mengejar pendaki dengan halus, menghadap arah jalan.
+function follow(dt) {
+  const center = track.smooth(s), bearing = track.heading(s), v = VIEWS[view];
+  if (!cam) cam = { center, bearing };
+  const k = 1 - Math.exp(-dt * 2.2);
+  cam.center = [cam.center[0] + (center[0] - cam.center[0]) * k, cam.center[1] + (center[1] - cam.center[1]) * k];
+  cam.bearing += (((bearing - cam.bearing + 540) % 360) - 180) * (1 - Math.exp(-dt * 1.1));
+  map.jumpTo({
+    center: cam.center, bearing: cam.bearing, zoom: v.zoom, pitch: flat ? 0 : v.pitch,
+    padding: { top: 90, bottom: $('panel').offsetHeight, left: 0, right: 0 }
+  });
+}
+
+function tick(now) {
+  if (!playing) return;
+  const dt = Math.min((now - last) / 1000, 0.1);
+  last = now;
+  s = Math.min(track.total, s + track.total / TOUR_SECONDS * speed * dt);
+  follow(dt);
+  updateHud();
+  if (now - lastPaint > 100) { paintProgress(); lastPaint = now; }
+  if (s >= track.total) { pause(); showAll(); return; }
+  frame = requestAnimationFrame(tick);
+}
+
+function setPlayLabel() {
+  $('tur').textContent = playing ? 'Jeda' : s >= track.total ? 'Ulangi tur' : s > 0 ? 'Lanjutkan' : 'Mulai tur';
+}
+
+function play() {
+  if (s >= track.total) s = 0;
+  map.stop();
+  const c = map.getCenter();
+  cam = { center: [c.lng, c.lat], bearing: map.getBearing() };
+  playing = following = true;
+  last = performance.now();
+  frame = requestAnimationFrame(tick);
+  setPlayLabel();
+}
+
+function pause() {
+  playing = false;
+  cancelAnimationFrame(frame);
+  if (track) { paintProgress(); setPlayLabel(); }
+}
+
+function showAll(duration = 1800) {
+  following = false;
+  const narrow = innerWidth <= 720;
+  map.fitBounds(routeBounds, {
+    padding: { top: narrow ? 130 : 110, bottom: $('panel').offsetHeight + 20, left: 40, right: 40 },
+    pitch: flat ? 0 : 50, bearing: -100, duration
   });
 }
 
 map.on('load', async () => {
   try {
-    const response = await fetch('/data/bao-daya-full.geojson', {cache:'no-cache'});
-    if (!response.ok) throw new Error('File GPS tidak ditemukan (' + response.status + ')');
-    const track = await response.json();
-    const feature = track.features?.find(f => f.geometry?.type === 'LineString');
-    if (!feature || !feature.geometry.coordinates?.length) throw new Error('Geometri GPX kosong');
-
-    coords = feature.geometry.coordinates;
+    const res = await fetch(import.meta.env.BASE_URL + 'data/bao-daya-full.geojson');
+    if (!res.ok) throw new Error('File GPS tidak ditemukan (' + res.status + ')');
+    const feature = (await res.json()).features?.find(f => f.geometry?.type === 'LineString');
+    if (!feature?.geometry.coordinates?.length) throw new Error('Geometri GPX kosong');
+    const coords = feature.geometry.coordinates;
+    track = buildTrack(coords);
     routeBounds = new maplibregl.LngLatBounds();
-    coords.forEach(p => routeBounds.extend([p[0],p[1]]));
+    coords.forEach(p => routeBounds.extend([p[0], p[1]]));
 
-    map.addSource('terrain-dem', {
-      type:'raster-dem',
-      tiles:['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
-      tileSize:256, encoding:'terrarium', maxzoom:14,
-      attribution:'Terrain Tiles · AWS'
-    });
-    map.setTerrain({source:'terrain-dem',exaggeration:1.65});
-    applyForestPalette();
-    setSky();
+    // Semua titik dipakai untuk posisi pendaki dan angka. Khusus gambar garis, penyederhanaan
+    // di bawah 1 piksel dibiarkan agar tidak melewati batas vertex WebGL (garis bisa putus).
+    map.addSource('route', { type: 'geojson', data: feature, lineMetrics: true, tolerance: 0.375, maxzoom: 18 });
+    const layout = { 'line-cap': 'round', 'line-join': 'round' };
+    map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout,
+      paint: { 'line-color': '#10251a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 5, 17, 10], 'line-opacity': 0.85 } });
+    map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout,
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5.5], 'line-gradient': ['step', ['line-progress'], '#ffb02e', 0.00001, '#f7fbe9'] } });
 
-    map.addSource('bao-daya-route', {
-      type:'geojson',
-      data:feature,
-      lineMetrics:true
-    });
-    map.addLayer({
-      id:'bao-daya-route-casing', type:'line', source:'bao-daya-route',
-      layout:{'line-cap':'round','line-join':'round'},
-      paint:{'line-color':'#173d2b','line-width':8,'line-opacity':0.9}
-    });
-    map.addLayer({
-      id:'bao-daya-route-line', type:'line', source:'bao-daya-route',
-      layout:{'line-cap':'round','line-join':'round'},
-      paint:{'line-color':'#d7f28a','line-width':4.5,'line-opacity':1}
-    });
+    marker('start', 'Start', coords[0]);
+    marker('finish', 'Finish', coords[coords.length - 1]);
+    hiker = marker('hiker', '', coords[0], 'center');
 
-    new maplibregl.Marker({element:makeMarker('start','START'),anchor:'bottom'})
-      .setLngLat(coords[0].slice(0,2))
-      .setPopup(new maplibregl.Popup({offset:18}).setText('Titik awal Bao Daya')).addTo(map);
-    new maplibregl.Marker({element:makeMarker('finish','FINISH'),anchor:'bottom'})
-      .setLngLat(coords[coords.length-1].slice(0,2))
-      .setPopup(new maplibregl.Popup({offset:18}).setText('Titik akhir Bao Daya')).addTo(map);
+    let high = 0;
+    coords.forEach((p, i) => { if (p[2] > coords[high][2]) high = i; });
+    marker('summit', num(coords[high][2]) + ' mdpl', coords[high]);
 
-    map.fitBounds(routeBounds,{padding:pad(),maxZoom:15.4,pitch:70,bearing:-125,duration:1400});
-    $('status').textContent = 'BAO DAYA HIKE · ' + coords.length.toLocaleString('id-ID') + ' TITIK GPS ASLI';
-    setTimeout(()=>$('loading').classList.add('hide'),500);
-    setTimeout(()=>$('loading').remove(),1200);
-  } catch(error) {
+    $('info').textContent = km(track.total) + ' km, ' + num(coords.length) + ' titik GPS';
+    document.querySelectorAll('#panel button, #panel input, #tools button').forEach(b => b.disabled = false);
+    setSky(false);
+    setPlayLabel();
+    updateHud();
+    showAll(0);
+    $('loading').classList.add('hide');
+    setTimeout(() => $('loading').remove(), 700);
+  } catch (error) {
     console.error(error);
-    $('status').textContent = 'GAGAL MEMUAT DATA GPS · ' + error.message;
-    $('loading').querySelector('small').textContent = 'Periksa koneksi lalu muat ulang halaman';
+    $('loading').querySelector('small').textContent = 'Gagal memuat: ' + error.message + '. Periksa koneksi lalu muat ulang.';
   }
 });
 
-$('home').onclick = () => {
-  stopTour();
-  map.flyTo({center:coords[0].slice(0,2),zoom:16,pitch:70,bearing:-125,duration:1800,essential:true});
+function seek(value) {
+  s = value;
+  following = true;
+  cam = null;
+  follow(0);
+  updateHud();
+  paintProgress();
+  setPlayLabel();
+}
+
+$('tur').onclick = () => playing ? pause() : play();
+$('seek').oninput = e => { pause(); seek(e.target.value / 10000 * track.total); };
+$('home').onclick = () => { pause(); s = 0; paintProgress(); updateHud(); setPlayLabel(); showAll(); };
+$('speed').onclick = () => {
+  speed = { 0.5: 1, 1: 2, 2: 4, 4: 0.5 }[speed];
+  $('speed').textContent = String(speed).replace('.', ',') + '×';
 };
-$('tur').onclick = () => tourRunning ? stopTour() : flyTour();
+document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => {
+  view = button.dataset.view;
+  document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b === button));
+  if (!playing) seek(s);
+});
+
+function toggle(id, on) { $(id).setAttribute('aria-pressed', on); }
 $('tilt').onclick = () => {
-  stopTour(); flat = !flat;
-  map.easeTo({pitch:flat?0:70,duration:750});
-  $('tilt').textContent = flat ? 'Lihat 3D' : 'Lihat 2D';
+  flat = !flat;
+  toggle('tilt', flat);
+  if (!playing) map.easeTo({ pitch: flat ? 0 : following ? VIEWS[view].pitch : 50, duration: 600 });
 };
 $('dusk').onclick = () => {
-  dusk = !dusk; document.body.classList.toggle('night',dusk);
-  setSky(); $('dusk').classList.toggle('selected',dusk);
+  const on = document.body.classList.toggle('night');
+  setSky(on); toggle('dusk', on);
 };
 $('rute').onclick = () => {
   routeVisible = !routeVisible;
-  if (map.getLayer('bao-daya-route-casing')) {
-    ['bao-daya-route-casing','bao-daya-route-line'].forEach(id =>
-      map.setLayoutProperty(id,'visibility',routeVisible?'visible':'none'));
-  }
-  $('rute').classList.toggle('selected',routeVisible);
+  ['route-casing', 'route-line'].forEach(id => map.setLayoutProperty(id, 'visibility', routeVisible ? 'visible' : 'none'));
+  toggle('rute', routeVisible);
 };
-window.addEventListener('resize',()=>map.resize());
-map.on('error',e=>{if(e.error)console.warn('Map tile warning:',e.error.message)});
+$('warna').onclick = () => {
+  const asli = map.getLayoutProperty('sat-asli', 'visibility') === 'none';
+  map.setLayoutProperty('sat-asli', 'visibility', asli ? 'visible' : 'none');
+  map.setLayoutProperty('sat-forest', 'visibility', asli ? 'none' : 'visible');
+  toggle('warna', asli);
+};
+
+// Sentuhan pengguna pada peta menjeda tur supaya peta bisa dilihat bebas.
+for (const type of ['mousedown', 'touchstart', 'wheel']) {
+  map.getCanvasContainer().addEventListener(type, () => playing && pause(), { passive: true });
+}
+window.addEventListener('resize', () => track && drawProfile());
+map.on('error', e => e.error && console.warn('Map tile warning:', e.error.message));
