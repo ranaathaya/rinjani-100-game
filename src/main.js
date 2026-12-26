@@ -299,5 +299,14 @@ document.addEventListener('keydown', e => e.key === 'Escape' && document.body.cl
 for (const type of ['mousedown', 'touchstart', 'wheel']) {
   map.getCanvasContainer().addEventListener(type, () => playing && pause(), { passive: true });
 }
-window.addEventListener('resize', () => track && drawProfile());
+function refreshViewport() {
+  map.resize();
+  if (track) {
+    drawProfile();
+    if (!playing) following ? seek(s) : showAll(0);
+  }
+}
+window.addEventListener('resize', refreshViewport, { passive: true });
+window.addEventListener('orientationchange', () => setTimeout(refreshViewport, 180), { passive: true });
+window.visualViewport?.addEventListener('resize', refreshViewport, { passive: true });
 map.on('error', e => e.error && console.warn('Map tile warning:', e.error.message));
