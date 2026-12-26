@@ -275,8 +275,8 @@ $('rute').onclick = () => {
 };
 
 
-// Layar penuh: hanya peta dan info analisis. iPhone tidak mendukung fullscreen untuk
-// elemen halaman, jadi di sana cukup tombol lain yang disembunyikan.
+// Layar penuh berbasis CSS selalu aktif; fullscreen native hanya peningkatan opsional.
+let nativeFullscreenActive = false;
 function setFull(on) {
   document.body.classList.toggle('full', on);
   toggle('full', on);
@@ -284,16 +284,39 @@ function setFull(on) {
   drawProfile();
   if (!playing) following ? seek(s) : showAll(0);
 }
-$('full').onclick = () => {
+$('full').onclick = async () => {
+  if (document.body.classList.contains('full')) return;
   setFull(true);
-  $('map-shell').requestFullscreen?.().catch(() => {});
+  const shell = $('map-shell');
+  if (document.fullscreenEnabled && shell.requestFullscreen) {
+    try {
+      await shell.requestFullscreen();
+      nativeFullscreenActive = true;
+    } catch (error) {
+      nativeFullscreenActive = false;
+      console.warn('Fullscreen native tidak tersedia; memakai mode layar penuh CSS.', error);
+    }
+  }
 };
-$('exit').onclick = () => {
-  if (document.fullscreenElement) document.exitFullscreen();
+$('exit').onclick = async () => {
+  const wasNative = !!document.fullscreenElement;
+  nativeFullscreenActive = false;
   setFull(false);
+  if (wasNative) {
+    try { await document.exitFullscreen(); } catch (error) {
+      console.warn('Tidak dapat keluar dari fullscreen native:', error);
+    }
+  }
 };
-document.addEventListener('fullscreenchange', () => !document.fullscreenElement && setFull(false));
-document.addEventListener('keydown', e => e.key === 'Escape' && document.body.classList.contains('full') && setFull(false));
+document.addEventListener('fullscreenchange', () => {
+  if (nativeFullscreenActive && !document.fullscreenElement) {
+    nativeFullscreenActive = false;
+    setFull(false);
+  }
+});
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.body.classList.contains('full') && !document.fullscreenElement) setFull(false);
+});
 
 // Sentuhan pengguna pada peta menjeda tur supaya peta bisa dilihat bebas.
 for (const type of ['mousedown', 'touchstart', 'wheel']) {
