@@ -11,6 +11,7 @@ npm run dev
 ## Tur pendakian
 - "Mulai tur": pendaki berjalan dari start ke finish menyusuri jalur, kamera mengikuti arah jalan (150 detik pada 1×).
 - Geser grafik elevasi untuk lompat ke titik mana pun. Sentuh peta untuk menjeda.
+- "Layar penuh": hanya peta dan info analisis, dengan tombol tur dan keluar.
 - Kamera: Dekat / Sedang / Tinggi. Tampilan: 2D, rute, warna asli, senja.
 
 ## Data
