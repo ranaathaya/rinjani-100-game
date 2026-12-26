@@ -1,1 +1,30 @@
-<!doctype html><html lang="id"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#233D32"><meta name="description" content="Bao Daya GPS Tour — peta interaktif 3D Rana Campersite"><title>Bao Daya GPS Tour | Rana Campersite</title></head><body><main id="tour"><div id="map"></div><header class="topbar"><a class="brand" href="https://ranacamper.site" target="_blank"><span class="mark">R<span>✳</span></span><span><b>RANA CAMPERSITE</b><small>SEMBALUN · LOMBOK</small></span></a><div class="context">● GPS TRAIL EXPERIENCE · BAO DAYA</div><button id="resetView">↗ LIHAT RUTE</button></header><aside class="panel"><div class="eyebrow">SEMBALUN, LOMBOK · INDONESIA</div><h1>BAO DAYA<br><em>TRAIL TOUR.</em></h1><p>Ikuti jejak perjalanan Bao Daya melalui peta interaktif. Jelajahi kontur pegunungan, titik koordinat, dan bentang alam dari rekaman GPS.</p><div class="stats"><div><b>9.09<span> km</span></b><small>JARAK RUTE</small></div><div><b>407<span> m+</span></b><small>AKUMULASI TANJAKAN</small></div><div><b>21K</b><small>SAMPEL GPS</small></div></div><hr><div class="legend"><i></i><div><b>BAO DAYA HIKE</b><small>Jalur GPS terekam</small></div></div><div class="ends"><span>● <small>TITIK AWAL</small><b>START</b></span><span>● <small>TITIK AKHIR</small><b>FINISH</b></span></div><button id="focusStart" class="outline">JELAJAHI TITIK AWAL ↗</button><small class="source">SUMBER: REKAMAN GPX · GARIS PETA DISEDERHANAKAN UNTUK PERFORMA</small></aside><nav class="tools"><button id="toggle3d" class="active">◇ 3D TERRAIN</button><button id="toggleSatellite" class="active">▧ SATELIT</button><button id="resetNorth">⌖ KOMPAS</button></nav><div class="footer"><span id="mapStatus">MEMUAT PETA</span><span>MAPLIBRE · ESRI IMAGERY · AWS TERRAIN</span></div><div id="loading" class="loading"><b>RANA ✳</b><strong>MENYIAPKAN JALUR</strong><small>Memuat citra satelit dan elevasi Bao Daya</small></div></main><script type="module" src="/src/main.js"></script></body></html>
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="description" content="Bao Daya Trail Tour — peta 3D interaktif Rana Campersite, Sembalun Lombok.">
+<title>Bao Daya Trail Tour | Rana Campersite</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+<main id="map-shell">
+<div id="map"></div>
+<div id="narasi" aria-live="polite"></div>
+<div class="brand"><span class="brand-mark">R<span>✳</span></span><span><b>Rana Campersite</b><small>BAO DAYA · TRAIL TOUR</small></span></div>
+<div id="tools" role="toolbar" aria-label="Kontrol peta">
+<button id="home">Ke awal</button>
+<button id="tur">Tur udara</button>
+<button id="tilt">Lihat 2D</button>
+<button id="dusk">Senja</button>
+<button id="rute" class="selected">Rute</button>
+</div>
+<div id="loading"><b>Rana Campersite</b><strong>MEMUAT PETA BAO DAYA</strong><small>Menyiapkan terrain dan jalur GPS</small></div>
+<div id="status">BAO DAYA HIKE · MAPLIBRE + OPENFREEMAP + AWS TERRAIN</div>
+</main>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
