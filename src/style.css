@@ -18,7 +18,7 @@ button:focus-visible,input:focus-visible{outline:2px solid #ffd98a;outline-offse
 #panel{left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(720px,calc(100% - 24px));padding:12px 14px 8px;border-radius:16px}
 dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0 0 10px;align-items:stretch}
 dl>div{min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;text-align:center}
-dt{min-height:24px;display:flex;align-items:flex-end;justify-content:center;font-size:10px;line-height:1.2;color:#b9d0ae;white-space:normal}
+dt{min-height:24px;display:flex;align-items:flex-end;justify-content:center;font-size:10px;line-height:1.2;color:#b9d0ae;white-space:normal;transform:translateY(-3px)}
 dd{margin:0;font-size:22px;line-height:1.15;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
 .profile{position:relative;height:54px}
 .profile canvas{width:100%;height:100%;display:block}
