@@ -301,10 +301,7 @@ for (const type of ['mousedown', 'touchstart', 'wheel']) {
 }
 function refreshViewport() {
   map.resize();
-  if (track) {
-    drawProfile();
-    if (!playing) following ? seek(s) : showAll(0);
-  }
+  if (track) drawProfile();
 }
 window.addEventListener('resize', refreshViewport, { passive: true });
 window.addEventListener('orientationchange', () => setTimeout(refreshViewport, 180), { passive: true });
