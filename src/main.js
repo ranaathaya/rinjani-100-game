@@ -262,6 +262,26 @@ $('warna').onclick = () => {
   toggle('warna', asli);
 };
 
+// Layar penuh: hanya peta dan info analisis. iPhone tidak mendukung fullscreen untuk
+// elemen halaman, jadi di sana cukup tombol lain yang disembunyikan.
+function setFull(on) {
+  document.body.classList.toggle('full', on);
+  toggle('full', on);
+  map.resize();
+  drawProfile();
+  if (!playing) following ? seek(s) : showAll(0);
+}
+$('full').onclick = () => {
+  setFull(true);
+  $('map-shell').requestFullscreen?.().catch(() => {});
+};
+$('exit').onclick = () => {
+  if (document.fullscreenElement) document.exitFullscreen();
+  setFull(false);
+};
+document.addEventListener('fullscreenchange', () => !document.fullscreenElement && setFull(false));
+document.addEventListener('keydown', e => e.key === 'Escape' && document.body.classList.contains('full') && setFull(false));
+
 // Sentuhan pengguna pada peta menjeda tur supaya peta bisa dilihat bebas.
 for (const type of ['mousedown', 'touchstart', 'wheel']) {
   map.getCanvasContainer().addEventListener(type, () => playing && pause(), { passive: true });
