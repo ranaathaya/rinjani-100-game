@@ -230,10 +230,14 @@ function seek(value) {
 $('tur').onclick = () => playing ? pause() : play();
 $('seek').oninput = e => { pause(); seek(e.target.value / 10000 * track.total); };
 $('home').onclick = () => { pause(); s = 0; paintProgress(); updateHud(); setPlayLabel(); showAll(); };
-document.querySelectorAll('[data-speed]').forEach(button => button.onclick = () => {
-  speed = Number(button.dataset.speed);
-  document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', b === button));
-});
+const SPEEDS = [0.5, 1, 2, 3, 4];
+let speedIndex = 1;
+$('speed').onclick = () => {
+  speedIndex = (speedIndex + 1) % SPEEDS.length;
+  speed = SPEEDS[speedIndex];
+  $('speed').textContent = 'Kecepatan ' + String(speed).replace('.', ',') + '×';
+  $('speed').setAttribute('aria-pressed', speedIndex !== 1);
+};
 document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => {
   view = button.dataset.view;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b === button));
