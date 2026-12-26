@@ -24,6 +24,17 @@ let track, hiker, routeBounds;
 let s = 0, playing = false, following = false, speed = 1, view = 'tinggi';
 let frame = 0, last = 0, lastPaint = 0, cam = null;
 let flat = false, routeVisible = true;
+let overview = true;                // true selama peta menampilkan seluruh rute
+
+// Di HP landscape panel ada di kiri, selain itu di bawah.
+function mapPadding(top) {
+  const panel = $('panel');
+  const side = matchMedia('(orientation:landscape) and (max-height:520px)').matches
+    && !document.body.classList.contains('full');
+  return side
+    ? { top, bottom: 24, left: panel.offsetWidth + 24, right: 24 }
+    : { top, bottom: panel.offsetHeight + 20, left: 40, right: 40 };
+}
 
 maplibregl.addProtocol('forest', loadForestTile);
 
@@ -80,8 +91,8 @@ function marker(kind, label, p, anchor = 'bottom') {
 // Jalur yang sudah dilewati diwarnai, sisanya tetap putih.
 function paintProgress() {
   const t = Math.min(Math.max(s / track.total, 0.00001), 0.99999);
-  map.setPaintProperty('route-line', 'line-gradient',
-    ['step', ['line-progress'], '#ffb02e', t, '#f7fbe9']);
+  map.setPaintProperty('route-done', 'line-gradient',
+    ['step', ['line-progress'], '#ffb02e', t, 'rgba(0,0,0,0)']);
 }
 
 const km = m => (m / 1000).toLocaleString('id-ID', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -129,7 +140,7 @@ function follow(dt) {
   cam.bearing += (((bearing - cam.bearing + 540) % 360) - 180) * (1 - Math.exp(-dt * 1.1));
   map.jumpTo({
     center: cam.center, bearing: cam.bearing, zoom: v.zoom, pitch: flat ? 0 : v.pitch,
-    padding: { top: 90, bottom: $('panel').offsetHeight, left: 0, right: 0 }
+    padding: mapPadding(90)
   });
 }
 
@@ -152,6 +163,7 @@ function setPlayLabel() {
 function play() {
   if (s >= track.total) s = 0;
   map.stop();
+  overview = false;
   const c = map.getCenter();
   cam = { center: [c.lng, c.lat], bearing: map.getBearing() };
   playing = following = true;
@@ -168,9 +180,11 @@ function pause() {
 
 function showAll(duration = 1800) {
   following = false;
+  overview = true;
+  map.setPadding({ top: 0, bottom: 0, left: 0, right: 0 });  // buang sisa padding dari mode ikuti
   const narrow = innerWidth <= 720;
   map.fitBounds(routeBounds, {
-    padding: { top: narrow ? 130 : 110, bottom: $('panel').offsetHeight + 20, left: 40, right: 40 },
+    padding: mapPadding(narrow ? 130 : 110),
     pitch: flat ? 0 : 50, bearing: -100, duration
   });
 }
@@ -193,10 +207,12 @@ map.on('load', async () => {
     map.addLayer({ id: 'route-casing', type: 'line', source: 'route', layout,
       paint: { 'line-color': '#10251a', 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 5, 17, 10], 'line-opacity': 0.85 } });
     map.addLayer({ id: 'route-line', type: 'line', source: 'route', layout,
-      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5.5], 'line-gradient': ['step', ['line-progress'], '#ffb02e', 0.00001, '#f7fbe9'] } });
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5.5], 'line-color': '#f7fbe9' } });
+    map.addLayer({ id: 'route-done', type: 'line', source: 'route', layout,
+      paint: { 'line-width': ['interpolate', ['linear'], ['zoom'], 13, 2.5, 17, 5.5], 'line-gradient': ['step', ['line-progress'], '#ffb02e', 0.00001, 'rgba(0,0,0,0)'] } });
 
     marker('start', 'Start', coords[0]);
-    marker('finish', 'Finish', coords[coords.length - 1]);
+    marker('finish', 'Finish', coords[coords.length - 1], 'top');
     hiker = marker('hiker', '', coords[0], 'center');
 
     let high = 0;
@@ -220,6 +236,7 @@ map.on('load', async () => {
 function seek(value) {
   s = value;
   following = true;
+  overview = false;
   cam = null;
   follow(0);
   updateHud();
@@ -270,7 +287,7 @@ function setDisplayMode(index) {
 $('tampilan').onclick = () => setDisplayMode((displayMode + 1) % DISPLAY_MODES.length);
 $('rute').onclick = () => {
   routeVisible = !routeVisible;
-  ['route-casing', 'route-line'].forEach(id => map.setLayoutProperty(id, 'visibility', routeVisible ? 'visible' : 'none'));
+  ['route-casing', 'route-line', 'route-done'].forEach(id => map.setLayoutProperty(id, 'visibility', routeVisible ? 'visible' : 'none'));
   toggle('rute', routeVisible);
 };
 
@@ -318,13 +335,18 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape' && document.body.classList.contains('full') && !document.fullscreenElement) setFull(false);
 });
 
-// Sentuhan pengguna pada peta menjeda tur supaya peta bisa dilihat bebas.
-for (const type of ['mousedown', 'touchstart', 'wheel']) {
-  map.getCanvasContainer().addEventListener(type, () => playing && pause(), { passive: true });
+// Interaksi pengguna pada peta (sentuh, scroll, tombol zoom, keyboard) menjeda tur.
+for (const type of ['mousedown', 'touchstart', 'wheel', 'keydown']) {
+  map.getContainer().addEventListener(type, () => {
+    overview = false;
+    if (playing) pause();
+  }, { passive: true, capture: true });
 }
 function refreshViewport() {
   map.resize();
-  if (track) drawProfile();
+  if (!track) return;
+  drawProfile();
+  if (overview && !playing) showAll(0);
 }
 window.addEventListener('resize', refreshViewport, { passive: true });
 window.addEventListener('orientationchange', () => setTimeout(refreshViewport, 180), { passive: true });

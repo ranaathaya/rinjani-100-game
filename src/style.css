@@ -115,6 +115,7 @@ dd{
 .pin{display:flex;flex-direction:column;align-items:center;gap:3px;white-space:nowrap}
 .pin span{padding:3px 8px;border-radius:6px;background:#12291b;color:#f3f7ea;font-size:11px;font-weight:700}
 .pin i{width:12px;height:12px;border-radius:50%;background:#b8ec6a;border:2px solid #fff}
+.pin.finish{flex-direction:column-reverse}
 .pin.finish i{background:#ef6a4c}
 .pin.summit i{background:#fff;border-color:#12291b}
 .pin.hiker{z-index:3}
@@ -134,8 +135,11 @@ dd{
 /* Fullscreen: kontrol tetap ringkas dan tidak menutupi area peta. */
 body.full .brand,body.full #tools,body.full .maplibregl-ctrl-top-left,
 body.full #info,body.full .speed-control,body.full .views,body.full #home{display:none}
-body.full #panel{padding-bottom:10px}
-body.full .maplibregl-ctrl-bottom-right{top:8px}
+body.full #panel{
+  padding-bottom:10px;left:0;right:0;margin-inline:auto;overflow:visible;
+  transform:none;backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+body.full .maplibregl-ctrl-bottom-right{top:calc(60px + env(safe-area-inset-top))}
 body.full .controls{
   position:absolute;right:0;bottom:calc(100% + 8px);
   width:140px;display:block;margin:0;
