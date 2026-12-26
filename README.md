@@ -1,4 +1,4 @@
-# RINJANI 100 — Mountain Trail Experience
+# Mountain Trail Experience
 
 Peta 3D dan tur jalur Bao Daya dengan MapLibre GL JS, AWS Terrain Tiles dan Vite.
 
@@ -17,7 +17,6 @@ npm run dev
 ## Data
 - Posisi pendaki dan semua angka dihitung dari seluruh 21.187 titik GPS; garis di layar hanya disederhanakan di bawah 1 piksel. Jarak sekitar 9,09 km, elevasi 1.178,7–1.578,3 mdpl.
 - Total tanjakan dihitung dari elevasi GPS dengan ambang 2 m (sekitar 398 m).
-- Ini rekaman pendakian, bukan rute resmi lomba.
 - Warna "hijau hutan" adalah olahan warna citra satelit; tombol "Warna asli" menampilkan citra tanpa olahan.
 - Relief diperbesar 1,2× (ubah `EXAGGERATION` di `src/main.js`; 1 = asli).
 
