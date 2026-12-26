@@ -229,11 +229,28 @@ function seek(value) {
 
 $('tur').onclick = () => playing ? pause() : play();
 $('seek').oninput = e => { pause(); seek(e.target.value / 10000 * track.total); };
-$('home').onclick = () => { pause(); s = 0; paintProgress(); updateHud(); setPlayLabel(); showAll(); };
-$('speed').onclick = () => {
-  speed = { 0.5: 1, 1: 2, 2: 4, 4: 0.5 }[speed];
-  $('speed').textContent = String(speed).replace('.', ',') + '×';
+$('home').onclick = () => {
+  pause();
+  s = 0;
+  following = false;
+  cam = null;
+  paintProgress();
+  updateHud();
+  setPlayLabel();
+  const v = VIEWS[view];
+  map.flyTo({
+    center: START,
+    zoom: v.zoom,
+    pitch: flat ? 0 : v.pitch,
+    bearing: -125,
+    duration: 1000,
+    essential: true
+  });
 };
+document.querySelectorAll('[data-speed]').forEach(button => button.onclick = () => {
+  speed = Number(button.dataset.speed);
+  document.querySelectorAll('[data-speed]').forEach(b => b.setAttribute('aria-pressed', b === button));
+});
 document.querySelectorAll('[data-view]').forEach(button => button.onclick = () => {
   view = button.dataset.view;
   document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b === button));
