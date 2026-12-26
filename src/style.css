@@ -47,3 +47,11 @@ dd{margin:0;font-size:22px;font-weight:700;font-variant-numeric:tabular-nums}
 }
 .maplibregl-ctrl-bottom-right{bottom:auto;top:66px;color:#203528}
 @media(max-width:720px){.maplibregl-ctrl-bottom-right{top:118px}}
+#exit{display:none}
+body.full .brand,body.full #tools,body.full .maplibregl-ctrl-top-left,body.full #info,
+body.full #speed,body.full .views,body.full #home{display:none}
+body.full .controls{position:absolute;right:0;bottom:calc(100% + 8px);margin:0}
+body.full button.primary,body.full #exit{box-shadow:0 4px 14px #0007}
+body.full #exit{display:block;position:absolute;left:0;bottom:calc(100% + 8px);background:#12291be6}
+body.full #panel{padding-bottom:10px}
+body.full .maplibregl-ctrl-bottom-right{top:8px}
