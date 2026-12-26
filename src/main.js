@@ -1,15 +1,16 @@
 import maplibregl from 'maplibre-gl';
 import * as THREE from 'three';
 import './style.css';
+import { BAO_DAYA_ROUTE } from './data/bao-daya-route.js';
 
 const $ = (id) => document.getElementById(id);
-const START = { lng: 116.5300, lat: -8.3650 }; // Sembalun foothills, Lombok
+const START = { lng: 116.547267, lat: -8.377812 }; // Bao Daya GPX start point
 const map = new maplibregl.Map({
   container: 'map',
   center: [START.lng, START.lat],
-  zoom: 12.8,
-  pitch: 54,
-  bearing: -12,
+  zoom: 14.1,
+  pitch: 48,
+  bearing: -18,
   maxPitch: 76,
   minZoom: 11,
   maxZoom: 18,
@@ -34,8 +35,8 @@ const map = new maplibregl.Map({
       }
     },
     layers: [
-      { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-brightness-max': 0.88, 'raster-saturation': -0.12 } },
-      { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#26352a', 'hillshade-highlight-color': '#e2dfc8' } }
+      { id: 'satellite', type: 'raster', source: 'satellite', paint: { 'raster-brightness-max': 0.96, 'raster-saturation': -0.28, 'raster-contrast': 0.08 } },
+      { id: 'hillshade', type: 'hillshade', source: 'dem', paint: { 'hillshade-exaggeration': 0.28, 'hillshade-shadow-color': '#233D32', 'hillshade-highlight-color': '#F5F2E9' } }
     ],
     terrain: { source: 'dem', exaggeration: 1.12 }
   }
@@ -70,6 +71,28 @@ function localToLngLat(x, z) {
   const lng = origin.lng + x / (111320 * Math.cos(origin.lat * Math.PI / 180));
   return [lng, lat];
 }
+
+function decodePolyline(encoded, precision = 1e6) {
+  let index = 0, lat = 0, lng = 0;
+  const coordinates = [];
+  while (index < encoded.length) {
+    let result = 0, shift = 0, byte;
+    do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20);
+    lat += (result & 1) ? ~(result >> 1) : (result >> 1);
+    result = 0; shift = 0;
+    do { byte = encoded.charCodeAt(index++) - 63; result |= (byte & 0x1f) << shift; shift += 5; } while (byte >= 0x20);
+    lng += (result & 1) ? ~(result >> 1) : (result >> 1);
+    coordinates.push([lng / precision, lat / precision]);
+  }
+  return coordinates;
+}
+function makeTrackMarker(kind, label) {
+  const element = document.createElement('div');
+  element.className = 'track-marker track-marker-' + kind;
+  element.innerHTML = '<span></span><b>' + label + '</b>';
+  return element;
+}
+
 function makeRoute() {
   const coords = [];
   for (let i = 0; i <= 180; i++) {
@@ -88,10 +111,10 @@ function capsule(parent, material, radius, length, x, y, z) {
 }
 function buildRunner() {
   player = new THREE.Group();
-  const jacket = new THREE.MeshStandardMaterial({ color: 0xc56e43, roughness: 0.82 });
+  const jacket = new THREE.MeshStandardMaterial({ color: 0xbd6e50, roughness: 0.82 });
   const dark = new THREE.MeshStandardMaterial({ color: 0x202b29, roughness: 0.95 });
   const skin = new THREE.MeshStandardMaterial({ color: 0x9a7055, roughness: 0.9 });
-  const packMat = new THREE.MeshStandardMaterial({ color: 0x34483d, roughness: 1 });
+  const packMat = new THREE.MeshStandardMaterial({ color: 0x233d32, roughness: 1 });
   capsule(player, jacket, 0.23, 0.55, 0, 1.22, 0);
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), skin);
   head.position.set(0, 1.78, 0); head.castShadow = true; player.add(head);
@@ -165,18 +188,32 @@ map.on('load', () => {
   mapReady = true;
   map.setTerrain({ source: 'dem', exaggeration: 1.12 });
   try {
-    map.setFog({ range: [0.7, 10], color: '#c8d2c3', 'horizon-blend': 0.12, 'high-color': '#8fa9ad', 'space-color': '#101915', 'star-intensity': 0 });
+    map.setFog({ range: [0.7, 10], color: '#F5F2E9', 'horizon-blend': 0.12, 'high-color': '#d8c7ad', 'space-color': '#233D32', 'star-intensity': 0 });
   } catch (error) { console.warn('Atmospheric fog unavailable:', error); }
-  routeCoordinates.push(...makeRoute());
+
+  routeCoordinates.push(...decodePolyline(BAO_DAYA_ROUTE.encodedPolyline, BAO_DAYA_ROUTE.precision));
   routeLine.geometry.coordinates = routeCoordinates;
-  map.addSource('demo-trail', { type: 'geojson', data: routeLine, lineMetrics: true });
+  routeLine.properties = { name: BAO_DAYA_ROUTE.name, source: BAO_DAYA_ROUTE.source, sourcePointCount: BAO_DAYA_ROUTE.sourcePointCount };
+  map.addSource('bao-daya-track', { type: 'geojson', data: routeLine, lineMetrics: true });
   map.addLayer({
-    id: 'demo-trail-line', type: 'line', source: 'demo-trail',
+    id: 'bao-daya-track-casing', type: 'line', source: 'bao-daya-track',
     layout: { 'line-cap': 'round', 'line-join': 'round' },
-    paint: { 'line-color': '#e8c78d', 'line-width': 4, 'line-opacity': 0.92, 'line-dasharray': [1.2, 1.1] }
+    paint: { 'line-color': '#F5F2E9', 'line-width': 9, 'line-opacity': 0.96 }
   });
+  map.addLayer({
+    id: 'bao-daya-track-line', type: 'line', source: 'bao-daya-track',
+    layout: { 'line-cap': 'round', 'line-join': 'round' },
+    paint: { 'line-color': '#BD6E50', 'line-width': 4.5, 'line-opacity': 1 }
+  });
+
+  const bounds = new maplibregl.LngLatBounds();
+  routeCoordinates.forEach(point => bounds.extend(point));
+  map.fitBounds(bounds, { padding: { top: 135, bottom: 105, left: 54, right: 54 }, maxZoom: 14.6, duration: 0 });
+  new maplibregl.Marker({ element: makeTrackMarker('start', 'START'), anchor: 'center' }).setLngLat(routeCoordinates[0]).addTo(map);
+  new maplibregl.Marker({ element: makeTrackMarker('finish', 'FINISH'), anchor: 'center' }).setLngLat(routeCoordinates[routeCoordinates.length - 1]).addTo(map);
+
   map.addLayer(runnerLayer);
-  $('worldStatus').textContent = '3D TERRAIN ONLINE';
+  $('worldStatus').textContent = 'BAO DAYA GPS TRACK LOADED';
   setTimeout(() => $('loadingScreen').classList.add('done'), 900);
   setTimeout(() => $('loadingScreen').style.display = 'none', 1700);
 });
@@ -231,7 +268,7 @@ $('startButton').addEventListener('click', () => {
   $('hud-top')?.classList.add('active');
   document.querySelector('.hud-top').classList.add('active');
   document.querySelector('.stamina-panel').classList.add('active');
-  map.easeTo({ pitch: 62, zoom: 14.1, duration: 1400 });
+  map.easeTo({ pitch: 54, duration: 1400 });
 });
 $('mapToggle').addEventListener('click', () => {
   const controls = document.querySelector('.maplibregl-ctrl-top-right');
